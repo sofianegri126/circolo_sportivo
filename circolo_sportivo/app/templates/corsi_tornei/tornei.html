@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+{% block title %}Tornei · CT Fabbrico 1970{% endblock %}
+
+{% block content %}
+<div class="card card-static mb-4 p-2">
+  <div class="card-body">
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-7">
+        <span class="eyebrow mb-2">Tornei Sociali · Attività Agonistica &amp; FITP</span>
+        <h1 class="h2 fw-bold mb-2">Tornei del Circolo</h1>
+        <p class="text-muted mb-0">
+          Tabelloni, risultati e iscrizioni ai tornei sociali, alle competizioni a squadre FITP di Coppa Italia e allo storico Torneo Open Femminile organizzato a Fabbrico dal 1997.
+        </p>
+      </div>
+      <div class="col-lg-5">
+        <div class="photo-frame">
+          <img src="{{ url_for('static', filename='img/torneo1.jpg') }}"
+               alt="Torneo Sociale al Circolo Tennis e Padel di Fabbrico"
+               class="photo-cover" style="height: 200px;">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if current_user.is_authenticated and current_user.ruolo == 'cliente' and not certificato_valido %}
+  <div class="alert alert-warning border-0 shadow-sm rounded-4 d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4" role="alert">
+    <div class="d-flex align-items-center gap-3">
+      <span class="service-icon-box bg-warning text-dark flex-shrink-0" style="width:42px;height:42px;">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+      </span>
+      <div>
+        <div class="fw-bold">Certificato medico obbligatorio per iscriversi ai tornei</div>
+        <div class="small mb-0">
+          {% if not certificato_pdf_presente %}
+            Non hai ancora caricato il certificato medico sportivo in formato PDF.
+          {% else %}
+            Il tuo certificato medico risulta scaduto o privo di scadenza valida.
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <a href="{{ url_for('prenotazioni.area_personale') }}#upload-certificato"
+       class="btn btn-club btn-sm rounded-pill px-3 flex-shrink-0">
+      <i class="bi bi-upload me-1"></i> Vai all'Area Personale e carica il PDF
+    </a>
+  </div>
+{% endif %}
+
+{% for t in tornei %}
+  {% set meta = info_tornei[t.id_torneo] %}
+  <div class="card card-static mb-4">
+    <div class="card-header bg-club text-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+          <h2 class="h5 fw-bold mb-0 text-white">{{ t.nome_torneo }} {% if t.edizione %}({{ t.edizione }}){% endif %}</h2>
+          {% if meta.concluso %}
+            <span class="badge bg-secondary text-white">Concluso · Iscrizioni chiuse</span>
+          {% else %}
+            <span class="badge badge-emerald">Iscrizioni aperte · In programma</span>
+          {% endif %}
+          {% if meta.richiede_agonista %}
+            <span class="badge bg-warning text-dark">Solo Agonisti</span>
+          {% endif %}
+        </div>
+        <small class="text-white-50">
+          {{ t.categoria or 'Open' }} · {{ t.tipo_gara|etichetta }} ·
+          {{ t.data_inizio.strftime('%d/%m/%Y') }}{% if t.data_fine != t.data_inizio %} – {{ t.data_fine.strftime('%d/%m/%Y') }}{% endif %}
+        </small>
+      </div>
+      <span class="badge bg-white text-club-dark">Quota: {{ t.quota_iscrizione|euro }}</span>
+    </div>
+    <div class="card-body p-4">
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <h3 class="h6 text-uppercase text-muted fw-bold mb-3">Iscritti ({{ t.partecipazioni|length }})</h3>
+          {% if t.partecipazioni %}
+            <ul class="list-group list-group-flush small mb-3">
+              {% for pa in t.partecipazioni %}
+                <li class="list-group-item px-0">
+                  <i class="bi bi-person-check text-emerald me-1"></i>
+                  {{ pa.cliente1.utente.nome_completo }}
+                  {% if pa.cliente2 %} / {{ pa.cliente2.utente.nome_completo }}{% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="small text-muted">Nessuna iscrizione registrata.</p>
+          {% endif %}
+
+          {% if meta.concluso %}
+            <div class="alert alert-light border rounded-3 small py-2 px-3 mb-0">
+              <i class="bi bi-lock-fill me-1 text-muted"></i>
+              <strong>Torneo concluso:</strong> le iscrizioni sono chiuse.
+            </div>
+          {% elif current_user.is_authenticated and current_user.ruolo == 'cliente' %}
+            {% if t.id_torneo in miei_tornei %}
+              <span class="badge badge-emerald">Sei già iscritto a questo torneo</span>
+            {% else %}
+              {% if meta.richiede_agonista and not is_agonista %}
+                <div class="alert alert-warning border-0 rounded-3 small py-2 px-3 mb-2">
+                  <i class="bi bi-shield-exclamation me-1"></i>
+                  Torneo riservato ai tesserati <strong>FITP Agonisti</strong> con certificato agonistico valido.
+                </div>
+              {% endif %}
+              {% if not certificato_valido %}
+                <div class="alert alert-warning border-0 rounded-3 small py-2 px-3 mb-2">
+                  Per confermare l'iscrizione devi prima caricare un certificato medico PDF valido.
+                  <div class="mt-2">
+                    <a href="{{ url_for('prenotazioni.area_personale') }}#upload-certificato"
+                       class="btn btn-club btn-sm rounded-pill">
+                      <i class="bi bi-upload me-1"></i> Vai all'Area Personale e carica il PDF
+                    </a>
+                  </div>
+                </div>
+              {% endif %}
+              <form method="post"
+                    action="{{ url_for('corsi_tornei.iscriviti_torneo', id_torneo=t.id_torneo) }}"
+                    class="mt-2 form-iscrizione-torneo"
+                    data-torneo-nome="{{ t.nome_torneo }}{% if t.edizione %} ({{ t.edizione }}){% endif %}"
+                    data-torneo-quota="{{ t.quota_iscrizione|euro }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% if t.tipo_gara == 'doppio' %}
+                  <div class="mb-2">
+                    <input type="email" name="email_compagno" class="form-control form-control-sm rounded-pill"
+                           placeholder="Email compagno di doppio" required>
+                  </div>
+                {% endif %}
+                <button type="submit" class="btn btn-club btn-sm">Iscriviti al torneo</button>
+              </form>
+            {% endif %}
+          {% elif not current_user.is_authenticated %}
+            <a href="{{ url_for('auth.login', next=request.full_path) }}" class="btn btn-outline-success btn-sm">
+              Accedi per iscriverti
+            </a>
+          {% endif %}
+        </div>
+
+        <div class="col-lg-7">
+          {% if meta.concluso %}
+            {% if meta.podio %}
+              <div class="mb-4">
+                <h3 class="h6 text-uppercase text-muted fw-bold mb-3">Podio Finale</h3>
+                <div class="row g-2">
+                  <div class="col-sm-4">
+                    <div class="border rounded-4 p-3 h-100" style="background-color: #ecfdf5; border-color: #a7f3d0 !important;">
+                      <div class="small fw-bold text-uppercase text-emerald mb-1">
+                        <i class="bi bi-trophy-fill me-1"></i> 1° Classificato
+                      </div>
+                      <div class="fw-bold text-club-dark">{{ meta.podio.vincitore.cliente1.utente.nome_completo }}</div>
+                      <small class="text-muted">Vincitore</small>
+                    </div>
+                  </div>
+                  <div class="col-sm-4">
+                    <div class="border rounded-4 p-3 h-100 bg-light">
+                      <div class="small fw-bold text-uppercase text-muted mb-1">
+                        <i class="bi bi-award me-1"></i> 2° Classificato
+                      </div>
+                      <div class="fw-bold text-dark">{{ meta.podio.finalista.cliente1.utente.nome_completo if meta.podio.finalista else '—' }}</div>
+                      <small class="text-muted">Finalista</small>
+                    </div>
+                  </div>
+                  <div class="col-sm-4">
+                    <div class="border rounded-4 p-3 h-100 bg-light">
+                      <div class="small fw-bold text-uppercase text-muted mb-1">
+                        <i class="bi bi-stars me-1"></i> 3° Classificati
+                      </div>
+                      <div class="fw-semibold small text-dark">
+                        {% for sf in meta.podio.semifinalisti %}
+                          {{ sf.cliente1.utente.nome_completo }}{% if not loop.last %}<br>{% endif %}
+                        {% else %}—{% endfor %}
+                      </div>
+                      <small class="text-muted">Semifinalisti</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            {% endif %}
+
+            <h3 class="h6 text-uppercase text-muted fw-bold mb-3">Risultati Partite Disputate</h3>
+            {% if meta.partite %}
+              <div class="table-responsive">
+                <table class="table table-modern">
+                  <thead>
+                    <tr><th>Turno</th><th>Sfida</th><th>Campo / Ora</th><th>Risultato</th></tr>
+                  </thead>
+                  <tbody>
+                    {% for m in meta.partite %}
+                      <tr>
+                        <td><span class="badge badge-anthracite">{{ m.turno|etichetta }}</span></td>
+                        <td class="small fw-medium">
+                          {{ m.partecipazione_1.cliente1.utente.nome_completo if m.partecipazione_1 else 'TBD' }}
+                          vs
+                          {{ m.partecipazione_2.cliente1.utente.nome_completo if m.partecipazione_2 else 'TBD' }}
+                        </td>
+                        <td class="small">
+                          {{ m.campo.nome_campo if m.campo else 'Da definire' }}
+                          {% if m.data_ora_programmata %}
+                            <br><span class="text-muted">{{ m.data_ora_programmata.strftime('%d/%m/%Y %H:%M') }}</span>
+                          {% endif %}
+                        </td>
+                        <td class="small fw-semibold">
+                          {{ m.risultato or '—' }}
+                          {% if m.vincitore %}
+                            <br><span class="text-emerald">Vince: {{ m.vincitore.cliente1.utente.nome_completo }}</span>
+                          {% endif %}
+                        </td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% else %}
+              <p class="small text-muted">Nessuna partita registrata.</p>
+            {% endif %}
+          {% else %}
+            <h3 class="h6 text-uppercase text-muted fw-bold mb-3">Programma Turni &amp; Tabellone</h3>
+            <div class="bg-light border rounded-4 p-3 mb-3">
+              <div class="small fw-bold text-club-dark mb-2">
+                <i class="bi bi-calendar-event me-1 text-emerald"></i> Programma indicativo degli incontri:
+              </div>
+              <ul class="list-unstyled small mb-0 d-flex flex-column gap-2">
+                {% for fase in meta.programma_turni %}
+                  <li class="d-flex justify-content-between align-items-center bg-white border rounded-3 px-3 py-2">
+                    <strong>{{ fase.giorno }}</strong>
+                    <span class="badge badge-soft-green">{{ fase.fasi }}</span>
+                  </li>
+                {% endfor %}
+              </ul>
+            </div>
+            <div class="alert alert-light border rounded-4 small mb-0">
+              <i class="bi bi-hourglass-split text-emerald me-1"></i>
+              <strong>Incontri e tabellone in programma (da disputare):</strong>
+              gli accoppiamenti ufficiali e i risultati saranno pubblicati all'apertura del torneo dal {{ t.data_inizio.strftime('%d/%m/%Y') }}.
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% else %}
+  <p class="text-muted">Nessun torneo pubblicato al momento.</p>
+{% endfor %}
+
+{# ---------- Modale Popup Conferma Iscrizione Torneo ---------- #}
+<div class="modal fade" id="modalConfermaTorneo" tabindex="-1" aria-labelledby="modalConfermaTorneoLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow">
+      <div class="modal-header bg-club text-white border-0">
+        <h5 class="modal-title fw-bold" id="modalConfermaTorneoLabel">
+          <i class="bi bi-trophy me-2"></i>Conferma iscrizione torneo
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Chiudi"></button>
+      </div>
+      <div class="modal-body p-4">
+        <p class="fw-semibold mb-2">Sei sicuro di volerti iscrivere a questo torneo?</p>
+        <div class="bg-light border rounded-3 p-3 small text-muted mb-0" id="riepilogo-popup-torneo"></div>
+      </div>
+      <div class="modal-footer border-0 pt-0 px-4 pb-4 gap-2">
+        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">No</button>
+        <button type="button" class="btn btn-club rounded-pill px-4" id="btn-conferma-torneo-si">Sì</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const modalEl = document.getElementById("modalConfermaTorneo");
+    if (!modalEl || typeof bootstrap === "undefined") return;
+    const modal = new bootstrap.Modal(modalEl);
+    const riepilogoEl = document.getElementById("riepilogo-popup-torneo");
+    const btnSi = document.getElementById("btn-conferma-torneo-si");
+    let formSelezionato = null;
+
+    document.querySelectorAll(".form-iscrizione-torneo").forEach(function (form) {
+      form.addEventListener("submit", function (ev) {
+        if (form.dataset.confermato === "1") return;
+        if (!form.reportValidity()) {
+          ev.preventDefault();
+          return;
+        }
+        ev.preventDefault();
+        formSelezionato = form;
+        riepilogoEl.textContent =
+          (form.dataset.torneoNome || "Torneo") + " — Quota: " + (form.dataset.torneoQuota || "");
+        modal.show();
+      });
+    });
+
+    btnSi.addEventListener("click", function () {
+      if (!formSelezionato) return;
+      formSelezionato.dataset.confermato = "1";
+      modal.hide();
+      formSelezionato.submit();
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,400 @@
+{% extends "base.html" %}
+{% block title %}Pannello Admin · CT Fabbrico 1970{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <span class="badge badge-soft-green mb-1">Direzione &amp; Segreteria</span>
+    <h1 class="h2 fw-bold mb-0">Dashboard Amministratore</h1>
+  </div>
+  <span class="badge badge-club py-2 px-3">{{ current_user.nome_completo }}</span>
+</div>
+
+<div class="row g-3 row-cols-2 row-cols-md-3 row-cols-xl-5 mb-4">
+  <div class="col">
+    <div class="card card-static p-2 h-100"><div class="card-body">
+      <div class="small text-muted text-uppercase fw-semibold">Campi attivi</div>
+      <div class="h3 fw-bold mb-0 text-club-dark">{{ statistiche.campi_attivi }} / {{ campi|length }}</div>
+    </div></div>
+  </div>
+  <div class="col">
+    <div class="card card-static p-2 h-100"><div class="card-body">
+      <div class="small text-muted text-uppercase fw-semibold">Clienti registrati</div>
+      <div class="h3 fw-bold mb-0 text-club-dark">{{ statistiche.clienti_totali }}</div>
+    </div></div>
+  </div>
+  <div class="col">
+    <div class="card card-static p-2 h-100"><div class="card-body">
+      <div class="small text-muted text-uppercase fw-semibold">Prenotazioni attive</div>
+      <div class="h3 fw-bold mb-0 text-club-dark">{{ statistiche.prenotazioni_attive }}</div>
+    </div></div>
+  </div>
+  <div class="col">
+    <div class="card card-static p-2 h-100"><div class="card-body">
+      <div class="small text-muted text-uppercase fw-semibold">Corsi</div>
+      <div class="h3 fw-bold mb-0 text-club-dark">{{ statistiche.corsi_totali }}</div>
+    </div></div>
+  </div>
+  <div class="col">
+    <div class="card card-static p-2 h-100"><div class="card-body">
+      <div class="small text-muted text-uppercase fw-semibold">Tornei</div>
+      <div class="h3 fw-bold mb-0 text-club-dark">{{ statistiche.tornei_totali }}</div>
+    </div></div>
+  </div>
+</div>
+
+{# Gestione Campi #}
+<div class="card card-static mb-4">
+  <div class="card-header bg-club text-white fw-semibold">Gestione Stato Campi</div>
+  <div class="card-body p-0 table-responsive">
+    <table class="table table-modern">
+      <thead>
+        <tr><th>ID</th><th>Campo</th><th>Tipologia</th><th>Tariffa Socio / Non Socio</th><th>Stato</th><th>Azione</th></tr>
+      </thead>
+      <tbody>
+        {% for c in campi %}
+          <tr>
+            <td>{{ c.id_campo }}</td>
+            <td class="fw-semibold">{{ c.nome_campo }}</td>
+            <td>{{ c.tipologia|etichetta }} ({{ 'Coperto' if c.coperto else 'Scoperto' }})</td>
+            <td>{{ c.tariffa_oraria_socio|euro }} / {{ c.tariffa_oraria_non_socio|euro }}</td>
+            <td>
+              <span class="badge {{ 'badge-emerald' if c.prenotabile else 'text-bg-danger' }}">
+                {{ c.stato|etichetta }}
+              </span>
+            </td>
+            <td>
+              <form method="post" action="{{ url_for('admin.toggle_stato_campo', id_campo=c.id_campo) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-outline-success btn-sm" type="submit">
+                  {{ 'Metti in manutenzione' if c.prenotabile else 'Rendi disponibile' }}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{# Gestione Clienti, Crediti e Certificati PDF #}
+{% set mostra_lista = (filtro_certificato != 'tutti' or filtro_livello != 'tutti') %}
+<div class="card card-static mb-4" id="sezione-certificati">
+  <div class="card-header bg-club text-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3 px-4">
+    <div class="fw-semibold">Clienti, Crediti &amp; Certificati Medici PDF</div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <a href="{{ url_for('admin.dashboard', filtro_certificato='in_scadenza') }}#sezione-certificati"
+         class="badge bg-warning text-dark text-decoration-none px-3 py-2">
+        In scadenza entro 30 gg: {{ count_in_scadenza_30gg }}
+      </a>
+      <a href="{{ url_for('admin.dashboard', filtro_certificato='non_validi') }}#sezione-certificati"
+         class="badge bg-danger text-white text-decoration-none px-3 py-2">
+        Scaduti / Mancanti: {{ count_scaduti_o_mancanti }}
+      </a>
+    </div>
+  </div>
+
+  <div class="card-body py-3 px-4 bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 {{ 'border-bottom' if mostra_lista }}" id="barra-toggle-iscritti">
+    <span class="small text-muted">
+      <i class="bi bi-people me-1 text-club-dark"></i>
+      <strong>{{ statistiche.clienti_totali }}</strong> iscritti registrati · ordinati dal più recente
+    </span>
+    <button type="button"
+            class="btn btn-outline-club btn-sm rounded-pill px-3 fw-semibold corso-toggle-btn d-inline-flex align-items-center gap-2 {{ '' if mostra_lista else 'collapsed' }}"
+            data-bs-toggle="collapse"
+            data-bs-target="#collapse-iscritti"
+            aria-expanded="{{ 'true' if mostra_lista else 'false' }}"
+            aria-controls="collapse-iscritti">
+      <span>Vedi tutti gli iscritti ({{ statistiche.clienti_totali }})</span>
+      <i class="bi bi-chevron-down chevron-toggle"></i>
+    </button>
+  </div>
+
+  <div class="collapse {{ 'show' if mostra_lista }}" id="collapse-iscritti">
+    <div class="card-body border-bottom bg-light py-3 px-4 d-flex flex-column gap-2">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="small fw-semibold text-muted me-1">Stato certificati:</span>
+          <a href="{{ url_for('admin.dashboard', filtro_certificato='tutti', filtro_livello=filtro_livello) }}#sezione-certificati"
+             class="btn btn-sm rounded-pill {{ 'btn-club' if filtro_certificato == 'tutti' else 'btn-outline-club' }}">
+            Tutti ({{ statistiche.clienti_totali }})
+          </a>
+          <a href="{{ url_for('admin.dashboard', filtro_certificato='in_scadenza', filtro_livello=filtro_livello) }}#sezione-certificati"
+             class="btn btn-sm rounded-pill {{ 'btn-club' if filtro_certificato == 'in_scadenza' else 'btn-outline-club' }}">
+            In scadenza entro 30 gg ({{ count_in_scadenza_30gg }})
+          </a>
+          <a href="{{ url_for('admin.dashboard', filtro_certificato='non_validi', filtro_livello=filtro_livello) }}#sezione-certificati"
+             class="btn btn-sm rounded-pill {{ 'btn-club' if filtro_certificato == 'non_validi' else 'btn-outline-club' }}">
+            Scaduti / Mancanti ({{ count_scaduti_o_mancanti }})
+          </a>
+        </div>
+        <form method="post" action="{{ url_for('admin.manda_notifica_certificati_scadenza') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="filtro_certificato" value="{{ filtro_certificato }}">
+          <button type="submit" class="btn btn-club btn-sm rounded-pill px-3"
+                  {{ 'disabled' if count_da_notificare_30gg == 0 }}>
+            <i class="bi bi-bell-fill me-1"></i>
+            Manda notifica a tutti (entro 30 gg)
+            {% if count_da_notificare_30gg > 0 %}
+              <span class="badge bg-white text-club-dark ms-1">{{ count_da_notificare_30gg }}</span>
+            {% endif %}
+          </button>
+        </form>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2 pt-1">
+        <span class="small fw-semibold text-muted me-1">Categoria / Livello:</span>
+        <button type="button"
+                class="btn btn-sm rounded-pill js-filtro-livello {{ 'btn-club' if filtro_livello == 'tutti' else 'btn-outline-club' }}"
+                data-livello="tutti">
+          Tutti (<span id="count-visibili-tutti">{{ totale_filtrati_cert }}</span>)
+        </button>
+        <button type="button"
+                class="btn btn-sm rounded-pill js-filtro-livello {{ 'btn-club' if filtro_livello == 'principiante' else 'btn-outline-club' }}"
+                data-livello="principiante">
+          Principiante ({{ conteggi_categorie.principiante }})
+        </button>
+        <button type="button"
+                class="btn btn-sm rounded-pill js-filtro-livello {{ 'btn-club' if filtro_livello == 'agonista' else 'btn-outline-club' }}"
+                data-livello="agonista">
+          Agonista ({{ conteggi_categorie.agonista }})
+        </button>
+        <button type="button"
+                class="btn btn-sm rounded-pill js-filtro-livello {{ 'btn-club' if filtro_livello == 'under' else 'btn-outline-club' }}"
+                data-livello="under">
+          Under ({{ conteggi_categorie.under }})
+        </button>
+        <span class="ms-auto small text-muted" id="conteggio-iscritti-visibili">
+          Visualizzati: <strong>{{ clienti|length }}</strong>
+        </span>
+      </div>
+    </div>
+
+    <div class="card-body p-0 table-responsive">
+      <table class="table table-modern mb-0">
+        <thead>
+          <tr>
+            <th>Cliente</th><th>Tesseramento</th><th>Saldo</th><th>Certificato &amp; Notifica</th><th>Ricarica crediti</th><th>Aggiorna certificato</th>
+          </tr>
+        </thead>
+        <tbody id="tabella-iscritti-body">
+          {% for cl in clienti %}
+            {% set cats = categorie_cliente[cl.id_utente] %}
+            <tr class="js-riga-iscritto" data-livelli="{{ cats|join(' ') }}">
+              <td>
+                <a href="{{ url_for('admin.profilo_cliente', id_cliente=cl.id_utente) }}"
+                   class="fw-bold text-decoration-none text-club-dark">
+                  {{ cl.utente.nome_completo }}
+                </a><br>
+                <small class="text-muted">{{ cl.utente.email }}</small>
+                <div class="d-flex flex-wrap gap-1 mt-1">
+                  {% for cat in cats %}
+                    <span class="badge {{ 'badge-emerald' if cat == 'agonista' else ('text-bg-light border text-dark' if cat == 'under' else 'bg-secondary-subtle text-dark border') }}">
+                      {{ cat|capitalize }}
+                    </span>
+                  {% endfor %}
+                </div>
+              </td>
+            <td class="small">
+              {% set tess = tesseramenti_attivi[cl.id_utente] %}
+              {% if tess %}
+                <span class="badge badge-emerald">{{ tess.tipologia|etichetta }}</span><br>
+                <small>{{ tess.scadenza.strftime('%d/%m/%Y') }}</small>
+              {% else %}
+                <span class="badge bg-secondary">Non socio</span>
+              {% endif %}
+            </td>
+            <td class="fw-semibold">{{ saldi[cl.id_utente]|euro }}</td>
+            <td class="small">
+              {% if certificati_in_scadenza[cl.id_utente] and certificati_validi[cl.id_utente] %}
+                <span class="badge text-bg-warning text-dark">
+                  In scadenza ({{ giorni_scadenza[cl.id_utente] }} gg)
+                </span>
+              {% elif certificati_validi[cl.id_utente] %}
+                <span class="badge badge-emerald">Valido</span>
+              {% else %}
+                <span class="badge text-bg-danger">Scaduto/Assente</span>
+              {% endif %}
+              {% if cl.certificato_medico_scadenza %}
+                <br><small>Scad: {{ cl.certificato_medico_scadenza.strftime('%d/%m/%Y') }}</small>
+              {% endif %}
+              {% if certificati_pdf[cl.id_utente] %}
+                <br><a href="{{ url_for('prenotazioni.visualizza_certificato', id_cliente=cl.id_utente) }}" target="_blank" rel="noopener">Apri PDF</a>
+              {% else %}
+                <br><small class="text-danger">PDF non caricato</small>
+              {% endif %}
+              {% if cl.notifica_certificato_pendente %}
+                <div class="mt-1">
+                  <span class="badge badge-soft-green">
+                    <i class="bi bi-bell-fill me-1"></i>Notifica inviata · in attesa di lettura
+                    {% if cl.notifica_certificato_inviata_il %}
+                      ({{ cl.notifica_certificato_inviata_il.strftime('%d/%m %H:%M') }})
+                    {% endif %}
+                  </span>
+                </div>
+              {% elif cl.notifica_certificato_inviata_il %}
+                <div class="mt-1">
+                  <span class="badge bg-light text-muted border">
+                    Notifica letta · {{ cl.notifica_certificato_inviata_il.strftime('%d/%m/%Y') }}
+                  </span>
+                </div>
+              {% endif %}
+              {% if current_user.ruolo == 'amministratore' %}
+                <form method="post"
+                      action="{{ url_for('admin.manda_notifica_certificato', id_cliente=cl.id_utente) }}"
+                      class="mt-2">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="filtro_certificato" value="{{ filtro_certificato }}">
+                  <button type="submit"
+                          class="btn btn-sm rounded-pill {{ 'btn-club' if (certificati_in_scadenza[cl.id_utente] or not certificati_validi[cl.id_utente]) else 'btn-outline-club' }}">
+                    <i class="bi bi-bell me-1"></i> Manda notifica
+                  </button>
+                </form>
+              {% endif %}
+            </td>
+            <td>
+              <form method="post" action="{{ url_for('admin.ricarica_crediti', id_cliente=cl.id_utente) }}" class="d-flex gap-1">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="number" step="0.50" min="1" max="1000" name="importo" class="form-control form-control-sm rounded-pill" style="width: 85px;" placeholder="€" required>
+                <button class="btn btn-club btn-sm" type="submit">+</button>
+              </form>
+            </td>
+            <td>
+              <form method="post" action="{{ url_for('admin.aggiorna_certificato', id_cliente=cl.id_utente) }}"
+                    enctype="multipart/form-data" class="d-flex flex-wrap gap-1 align-items-center">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="date" name="scadenza" class="form-control form-control-sm" style="width: 135px;"
+                       value="{{ cl.certificato_medico_scadenza.isoformat() if cl.certificato_medico_scadenza else '' }}">
+                <input type="file" name="certificato_pdf" accept="application/pdf,.pdf" class="form-control form-control-sm" style="width: 170px;">
+                <button class="btn btn-outline-success btn-sm" type="submit">Salva</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        <tr id="nessun-iscritto-filtro" class="{{ '' if clienti|length == 0 else 'd-none' }}">
+          <td colspan="6" class="text-center text-muted py-4">
+            Nessun iscritto corrisponde ai filtri selezionati.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card card-static h-100">
+      <div class="card-header bg-club text-white fw-semibold">Ultime prenotazioni</div>
+      <div class="card-body p-0 table-responsive">
+        <table class="table table-modern">
+          <thead>
+            <tr><th>ID</th><th>Data</th><th>Campo</th><th>Utente</th><th>Stato</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for p in prenotazioni %}
+              <tr>
+                <td>#{{ p.id_prenotazione }}</td>
+                <td class="small">{{ p.data.strftime('%d/%m/%Y') }} {{ p.ora_inizio.strftime('%H:%M') }}</td>
+                <td class="small">{{ p.campo.nome_campo }}</td>
+                <td class="small">{{ p.utente.nome_completo }}</td>
+                <td><span class="badge {{ 'badge-emerald' if p.stato_pagamento == 'pagato' else 'bg-secondary' }}">{{ p.stato_pagamento|etichetta }}</span></td>
+                <td><a class="btn btn-outline-success btn-sm" href="{{ url_for('prenotazioni.dettaglio', id_prenotazione=p.id_prenotazione) }}">QR</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card card-static h-100">
+      <div class="card-header bg-club text-white fw-semibold">Pubblica News</div>
+      <div class="card-body p-4">
+        <form method="post" action="{{ url_for('admin.nuova_news') }}" class="row g-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="col-12">
+            <input type="text" name="titolo" class="form-control form-control-sm" placeholder="Titolo news" required>
+          </div>
+          <div class="col-12">
+            <input type="text" name="sottotitolo" class="form-control form-control-sm" placeholder="Sottotitolo">
+          </div>
+          <div class="col-12">
+            <select name="categoria" class="form-select form-select-sm">
+              <option value="news">News</option>
+              <option value="torneo_sociale">Torneo sociale</option>
+              <option value="open_day">Open day</option>
+              <option value="altro">Altro</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <textarea name="contenuto" rows="3" class="form-control form-control-sm" placeholder="Contenuto..."></textarea>
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-club btn-sm w-100">Pubblica news</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var filterButtons = document.querySelectorAll(".js-filtro-livello");
+  var rows = document.querySelectorAll("#tabella-iscritti-body .js-riga-iscritto");
+  var countEl = document.getElementById("conteggio-iscritti-visibili");
+  var emptyRow = document.getElementById("nessun-iscritto-filtro");
+  var collapseEl = document.getElementById("collapse-iscritti");
+  var toggleBar = document.getElementById("barra-toggle-iscritti");
+  var toggleBtn = document.querySelector('[data-bs-target="#collapse-iscritti"]');
+  var totalClienti = {{ statistiche.clienti_totali }};
+
+  filterButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var selected = btn.getAttribute("data-livello") || "tutti";
+      filterButtons.forEach(function (other) {
+        var isCurrent = other === btn;
+        other.classList.toggle("btn-club", isCurrent);
+        other.classList.toggle("btn-outline-club", !isCurrent);
+      });
+
+      var visible = 0;
+      rows.forEach(function (row) {
+        var levels = (row.getAttribute("data-livelli") || "").split(/\s+/).filter(Boolean);
+        var match = selected === "tutti" || levels.indexOf(selected) !== -1;
+        row.classList.toggle("d-none", !match);
+        if (match) {
+          visible += 1;
+        }
+      });
+
+      if (countEl) {
+        countEl.innerHTML = "Visualizzati: <strong>" + visible + "</strong>";
+      }
+      if (emptyRow) {
+        emptyRow.classList.toggle("d-none", visible > 0);
+      }
+    });
+  });
+
+  if (collapseEl && toggleBar && toggleBtn) {
+    var labelSpan = toggleBtn.querySelector("span");
+    collapseEl.addEventListener("shown.bs.collapse", function () {
+      toggleBar.classList.add("border-bottom");
+      if (labelSpan) {
+        labelSpan.textContent = "Nascondi elenco iscritti";
+      }
+    });
+    collapseEl.addEventListener("hidden.bs.collapse", function () {
+      toggleBar.classList.remove("border-bottom");
+      if (labelSpan) {
+        labelSpan.textContent = "Vedi tutti gli iscritti (" + totalClienti + ")";
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

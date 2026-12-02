@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Documenti · CT Fabbrico 1970{% endblock %}
+
+{% block content %}
+<div class="mb-4 section-header-rule">
+  <span class="eyebrow mb-1">Documenti Ufficiali · Trasparenza &amp; Safeguarding</span>
+  <h1 class="h2 fw-bold mb-1">Documenti ufficiali e Safeguarding</h1>
+  <p class="text-muted mb-0">
+    Regolamenti, modulistica e documenti di Safeguarding (ex D.Lgs. 39/2021) approvati dal Consiglio Direttivo del Circolo Tennis Fabbrico.
+  </p>
+</div>
+
+{% if documenti %}
+  <div class="card card-static">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-modern">
+          <thead>
+            <tr><th>Categoria</th><th>Documento</th><th>Aggiornamento</th><th class="text-end">Azioni</th></tr>
+          </thead>
+          <tbody>
+            {% for d in documenti %}
+              <tr>
+                <td><span class="badge badge-club">{{ d.categoria|etichetta }}</span></td>
+                <td class="fw-semibold">{{ d.titolo }}</td>
+                <td class="small text-muted">{{ d.data_aggiornamento.strftime('%d/%m/%Y') }}</td>
+                <td class="text-end">
+                  <div class="d-inline-flex gap-2">
+                    <a href="{{ d.file_pdf_url }}" target="_blank" rel="noopener" class="btn btn-outline-club btn-sm rounded-pill px-3">
+                      <i class="bi bi-box-arrow-up-right me-1"></i>Apri PDF
+                    </a>
+                    <a href="{{ d.file_pdf_url }}" download class="btn btn-club btn-sm rounded-pill px-3">
+                      <i class="bi bi-download me-1"></i>Scarica
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% else %}
+  <p class="text-muted">Nessun documento disponibile.</p>
+{% endif %}
+{% endblock %}

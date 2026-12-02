@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Campi · CT Fabbrico 1970{% endblock %}
+
+{% block content %}
+<section class="editorial-section pt-2">
+  <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-3 section-header-rule">
+    <div>
+      <span class="eyebrow mb-1">Le Strutture · Fabbrico (RE)</span>
+      <h1 class="h2 fw-bold mb-1">I Nostri Campi</h1>
+      <p class="text-muted mb-0">
+        Via dello Sport, 5 – Fabbrico (RE): campi da tennis in erba sintetica (coperto e scoperto) e campo da padel inaugurato nel 2023.
+      </p>
+    </div>
+    <a href="{{ url_for('prenotazioni.tabellone') }}" class="btn btn-club">
+      <i class="bi bi-calendar-check me-1"></i> Vai al tabellone
+    </a>
+  </div>
+
+  <div class="btn-group mb-4" role="group" aria-label="Filtra per tipologia">
+    <a href="{{ url_for('main.campi') }}" class="btn btn-outline-success {{ 'active' if not tipologia }}">Tutti</a>
+    <a href="{{ url_for('main.campi', tipologia='tennis') }}" class="btn btn-outline-success {{ 'active' if tipologia == 'tennis' }}">Tennis</a>
+    <a href="{{ url_for('main.campi', tipologia='padel') }}" class="btn btn-outline-success {{ 'active' if tipologia == 'padel' }}">Padel</a>
+  </div>
+
+  <div class="row g-4 mb-4">
+    {% for c in campi %}
+      <div class="col-md-6 col-lg-4">
+        <div class="card h-100 {{ 'border-danger' if not c.prenotabile }}">
+          <img src="{{ c|img_campo }}"
+               class="card-img-top" alt="{{ c.nome_campo }}">
+          <div class="card-body d-flex flex-column p-4">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+              <h2 class="h5 card-title fw-bold mb-0">{{ c.nome_campo }}</h2>
+              <span class="badge {{ 'badge-anthracite' if c.tipologia == 'padel' else 'badge-emerald' }}">
+                {{ c.tipologia|etichetta }}
+              </span>
+            </div>
+
+            <ul class="list-unstyled small text-muted mb-3 d-flex flex-column gap-1">
+              <li><i class="bi bi-check2-circle text-emerald me-1"></i> <strong>Superficie:</strong> Erba sintetica</li>
+              <li><i class="bi bi-check2-circle text-emerald me-1"></i> <strong>Copertura:</strong> {{ 'Campo coperto' if c.coperto else 'Campo scoperto' }}</li>
+              <li>
+                <i class="bi bi-check2-circle text-emerald me-1"></i>
+                <strong>Servizi:</strong>
+                {% if c.coperto %}
+                  Luce interna inclusa · Riscaldamento Ott–Mar
+                {% else %}
+                  Illuminazione serale automatica
+                {% endif %}
+              </li>
+              <li>
+                <i class="bi bi-check2-circle text-emerald me-1"></i>
+                <strong>Stato:</strong> {{ 'Disponibile' if c.prenotabile else (c.stato|etichetta) }}
+              </li>
+            </ul>
+
+            <div class="bg-light border rounded-3 p-3 small mb-3">
+              <div class="d-flex justify-content-between mb-1">
+                <span class="text-muted">Tariffa socio</span>
+                <strong>{{ c.tariffa_oraria_socio|euro }}/ora</strong>
+              </div>
+              <div class="d-flex justify-content-between">
+                <span class="text-muted">Tariffa non socio</span>
+                <strong>{{ c.tariffa_oraria_non_socio|euro }}/ora</strong>
+              </div>
+              {% if c.coperto %}
+                <div class="text-muted mt-2 pt-2 border-top" style="font-size: 0.78rem;">
+                  Riscaldamento invernale Ott–Mar: <strong>+4,00 €</strong>
+                </div>
+              {% endif %}
+            </div>
+            <a href="{{ url_for('prenotazioni.tabellone') }}" class="btn btn-club btn-sm mt-auto">
+              Prenota campo →
+            </a>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <p class="text-muted">Nessun campo trovato.</p>
+    {% endfor %}
+  </div>
+
+  <div class="card card-static p-3">
+    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3 small">
+      <div>
+        <strong>Orari di apertura:</strong> Tutti i giorni <strong>09:00 – 22:00</strong> ·
+        <strong>Prenotazioni telefoniche:</strong>
+        Tennis &amp; Tesseramenti <strong>333 3620263</strong> · Padel <strong>349 8186970</strong> ·
+        Struttura <strong>0522 650356</strong>
+      </div>
+      <span class="text-muted">Email: ctfabbrico@gmail.com</span>
+    </div>
+  </div>
+</section>
+{% endblock %}

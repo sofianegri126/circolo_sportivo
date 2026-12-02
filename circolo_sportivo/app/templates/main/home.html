@@ -1,0 +1,379 @@
+{% extends "base.html" %}
+{% block title %}Home · CT Fabbrico 1970 · Circolo Tennis e Padel di Fabbrico{% endblock %}
+
+{% block content %}
+{# ---------- Hero Banner Spoortix ---------- #}
+<section class="hero-spoortix p-4 p-md-5 mb-4 text-white"
+         style="background-image: url('{{ url_for('static', filename='img/foto_circolo_da_fuori.jpg') }}');">
+  <div class="hero-spoortix-content py-lg-2">
+    <div class="row align-items-center g-4 g-lg-5">
+      <div class="col-lg-8">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <img src="{{ url_for('static', filename='img/logo_fabbrico.png') }}"
+               alt="Logo Circolo Tennis Fabbrico 1970"
+               class="hero-logo flex-shrink-0">
+          <div>
+            <div class="text-uppercase fw-semibold mb-1" style="font-size: 0.75rem; letter-spacing: 0.08em; color: #a7f3d0;">
+              A.S.D. Circolo Tennis e Padel · Dal 1970
+            </div>
+            <h1 class="display-5 fw-bold text-white mb-0">Circolo Tennis e Padel di Fabbrico</h1>
+          </div>
+        </div>
+        <p class="lead mb-4 opacity-90">
+          Campi da tennis in erba sintetica (coperto e scoperto), padel, tornei sociali e prenotazione online in Via dello Sport, 5 · Fabbrico (RE).
+        </p>
+        {% if current_user.is_authenticated %}
+          <div class="mb-3">
+            <span class="badge bg-dark bg-opacity-50 border border-warning-subtle px-3 py-2 fs-6 fw-semibold welcome-greeting-dark">
+              <i class="bi bi-person-check me-1"></i> Benvenuto, {{ current_user.nome_completo }}
+            </span>
+          </div>
+        {% endif %}
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          <a class="btn btn-light btn-lg text-club-dark" href="{{ url_for('prenotazioni.tabellone') }}">
+            <i class="bi bi-calendar-check me-1"></i> Prenota un campo
+          </a>
+          <a class="btn btn-outline-light btn-lg" href="{{ url_for('corsi_tornei.corsi') }}">
+            <i class="bi bi-mortarboard me-1"></i> Scopri i corsi
+          </a>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="row g-2">
+          <div class="col-6">
+            <div class="hero-stat-pill">
+              <div class="h4 fw-bold mb-0">1970</div>
+              <small class="text-white-50">Anno di fondazione</small>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="hero-stat-pill">
+              <div class="h4 fw-bold mb-0">{{ campi|length }} Campi</div>
+              <small class="text-white-50">Erba sintetica</small>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="hero-stat-pill">
+              <div class="h4 fw-bold mb-0">7 Corsi</div>
+              <small class="text-white-50">Tennis &amp; Padel</small>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="hero-stat-pill">
+              <div class="h4 fw-bold mb-0">09–22</div>
+              <small class="text-white-50">Orario di apertura</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ---------- Accesso Rapido / Servizi ---------- #}
+<section class="editorial-section">
+  <div class="d-flex justify-content-between align-items-end mb-4 section-header-rule">
+    <div>
+      <span class="eyebrow mb-1">Attività e Corsi</span>
+      <h2 class="h3 fw-bold mb-0">Accesso Rapido</h2>
+    </div>
+  </div>
+  <div class="row g-4">
+    <div class="col-md-4">
+      <div class="card h-100">
+        <img src="{{ url_for('static', filename='img/campo_tennis_scoperto.jpg') }}"
+             class="card-img-top" alt="Prenotazione Campi CT Fabbrico">
+        <div class="card-body d-flex flex-column p-4">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="service-icon-box" style="width:38px;height:38px;font-size:1.05rem;"><i class="bi bi-calendar2-week"></i></span>
+            <h3 class="h5 fw-bold mb-0">Prenotazione Campi</h3>
+          </div>
+          <p class="small text-muted mb-3">
+            Verifica la disponibilità oraria dei campi coperti e scoperti, paga con i crediti, invita compagni e ricevi il QR Code d'accesso.
+          </p>
+          <a href="{{ url_for('prenotazioni.tabellone') }}" class="mt-auto fw-semibold text-decoration-none">
+            Vai al tabellone →
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card h-100">
+        <img src="{{ url_for('static', filename='img/corso_under1.jpg') }}"
+             class="card-img-top" alt="Scuola Tennis e Padel CT Fabbrico">
+        <div class="card-body d-flex flex-column p-4">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="service-icon-box" style="width:38px;height:38px;font-size:1.05rem;"><i class="bi bi-award"></i></span>
+            <h3 class="h5 fw-bold mb-0">Scuola Tennis &amp; Padel</h3>
+          </div>
+          <p class="small text-muted mb-3">
+            Corsi stagionali da Ottobre a Maggio per principianti, Under, agonisti, preparazione atletica e padel con i maestri federali del circolo.
+          </p>
+          <a href="{{ url_for('corsi_tornei.corsi') }}" class="mt-auto fw-semibold text-decoration-none">
+            Esplora i 7 corsi →
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card h-100">
+        <img src="{{ url_for('static', filename='img/torneo1.jpg') }}"
+             class="card-img-top" alt="Tornei Sociali e Open CT Fabbrico">
+        <div class="card-body d-flex flex-column p-4">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="service-icon-box" style="width:38px;height:38px;font-size:1.05rem;"><i class="bi bi-trophy"></i></span>
+            <h3 class="h5 fw-bold mb-0">Tornei Sociali &amp; Open</h3>
+          </div>
+          <p class="small text-muted mb-3">
+            Dal Torneo Sociale Invernale allo storico Torneo Open Femminile dal 1997 e alle competizioni a squadre FITP di Coppa Italia.
+          </p>
+          <a href="{{ url_for('corsi_tornei.tornei') }}" class="mt-auto fw-semibold text-decoration-none">
+            Vedi tabelloni e gare →
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ---------- Identita' & Banner Storico del Circolo (esclusivo Home Page, alternato 2 colonne) ---------- #}
+<section class="editorial-section editorial-divider">
+  <div class="banner-showcase p-4 p-lg-5">
+    <div class="row align-items-center g-4 g-lg-5">
+      <div class="col-lg-7 order-lg-2">
+        <div class="banner-rettangolo-wrap">
+          <img src="{{ url_for('static', filename='img/rettangolo.jpg') }}"
+               alt="Circolo Tennis Fabbrico - Sport, Amicizia, Divertimento"
+               class="banner-rettangolo-img">
+        </div>
+      </div>
+      <div class="col-lg-5 order-lg-1">
+        <span class="eyebrow mb-2">Dal 1970 · La Vita del Circolo</span>
+        <h2 class="h3 fw-bold mb-3">Lo spirito del Circolo Tennis Fabbrico</h2>
+        <p class="small text-muted mb-4">
+          Dal 1970 un punto di riferimento per lo sport e la socialità nella Bassa Reggiana: campi in erba sintetica, padel, scuola federale e tornei aperti a tutte le età.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{{ url_for('main.circolo') }}" class="btn btn-outline-success btn-sm">
+            La nostra storia →
+          </a>
+          {% if not current_user.is_authenticated %}
+            <a href="{{ url_for('auth.register') }}" class="btn btn-club btn-sm">
+              Diventa socio
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ---------- Bacheca News & Eventi + Tornei in programma ---------- #}
+<section class="editorial-section editorial-divider">
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="d-flex justify-content-between align-items-end mb-4 section-header-rule">
+        <div>
+          <span class="eyebrow mb-1">Dal Circolo</span>
+          <h2 class="h3 fw-bold mb-0">Bacheca News &amp; Eventi</h2>
+        </div>
+      </div>
+      {% if news %}
+        <div class="row g-3">
+          {% for n in news %}
+            <div class="col-md-6">
+              <div class="card h-100">
+                <img src="{{ n|img_news }}" class="card-img-top" alt="{{ n.titolo }}">
+                <div class="card-body d-flex flex-column">
+                  <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+                    <span class="badge badge-club">{{ n.categoria|etichetta }}</span>
+                    <span class="badge bg-light text-dark border">{{ n.data_pubblicazione.strftime('%d/%m/%Y') }}</span>
+                  </div>
+                  <h3 class="h5 card-title fw-bold">{{ n.titolo }}</h3>
+                  {% if n.sottotitolo %}<p class="card-text small text-muted mb-2">{{ n.sottotitolo }}</p>{% endif %}
+                  {% if n.contenuto %}<p class="card-text small mb-3">{{ n.contenuto }}</p>{% endif %}
+                  <a href="{{ url_for('corsi_tornei.tornei' if n.categoria == 'torneo_sociale' else 'corsi_tornei.corsi') }}"
+                     class="mt-auto small fw-semibold text-decoration-none">
+                    Scopri di più →
+                  </a>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="card p-4"><p class="text-muted mb-0">Nessuna news pubblicata al momento.</p></div>
+      {% endif %}
+    </div>
+
+    <div class="col-lg-4">
+      <div class="d-flex justify-content-between align-items-end mb-4 section-header-rule">
+        <div>
+          <span class="eyebrow mb-1">Agonistica</span>
+          <h2 class="h3 fw-bold mb-0">Tornei in programma</h2>
+        </div>
+        <a href="{{ url_for('corsi_tornei.tornei') }}" class="small fw-semibold text-decoration-none">Tutti →</a>
+      </div>
+      {% if tornei %}
+        <div class="d-flex flex-column gap-3">
+          {% for t in tornei %}
+            <div class="card p-2">
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="badge badge-emerald">{{ t.tipo_gara|etichetta }}</span>
+                  <span class="badge bg-light text-dark border">Quota {{ t.quota_iscrizione|euro }}</span>
+                </div>
+                <h3 class="h5 fw-bold mb-1">{{ t.nome_torneo }} {% if t.edizione %}({{ t.edizione }}){% endif %}</h3>
+                <p class="small text-muted mb-2">{{ t.categoria or 'Open' }}</p>
+                <div class="small mb-3">
+                  <i class="bi bi-calendar3 me-1"></i>
+                  {{ t.data_inizio.strftime('%d/%m/%Y') }} – {{ t.data_fine.strftime('%d/%m/%Y') }}
+                </div>
+                <a href="{{ url_for('corsi_tornei.tornei') }}" class="btn btn-outline-success btn-sm w-100">
+                  Vai al torneo
+                </a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="card p-4"><p class="text-muted mb-0">Nessun torneo in programma.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{# ---------- I nostri 3 campi ---------- #}
+<section class="editorial-section editorial-divider">
+  <div class="d-flex justify-content-between align-items-end mb-4 section-header-rule">
+    <div>
+      <span class="eyebrow mb-1">Le Strutture · Via dello Sport, 5</span>
+      <h2 class="h3 fw-bold mb-0">I Nostri Campi</h2>
+    </div>
+    <a href="{{ url_for('main.campi') }}" class="fw-semibold text-decoration-none">Dettagli e tariffe →</a>
+  </div>
+  <div class="row g-4">
+    {% for c in campi %}
+      <div class="col-md-4">
+        <div class="card h-100">
+          <img src="{{ c|img_campo }}"
+               class="card-img-top" alt="{{ c.nome_campo }}">
+          <div class="card-body">
+            <h3 class="h5 card-title fw-bold mb-2">{{ c.nome_campo }}</h3>
+            <div class="d-flex flex-wrap gap-1 mb-3">
+              <span class="badge {{ 'badge-anthracite' if c.tipologia == 'padel' else 'badge-emerald' }}">{{ c.tipologia|etichetta }}</span>
+              <span class="badge bg-light text-dark border">Erba Sintetica</span>
+              <span class="badge bg-light text-dark border">{{ 'Coperto' if c.coperto else 'Scoperto' }}</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center small">
+              <span class="text-muted">Soci: <strong>{{ c.tariffa_oraria_socio|euro }}/h</strong></span>
+              <a href="{{ url_for('prenotazioni.tabellone') }}" class="fw-semibold text-decoration-none">Prenota →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <p class="text-muted">Nessun campo presente.</p>
+    {% endfor %}
+  </div>
+</section>
+
+{# ---------- Recensioni del Circolo (Google Maps) ---------- #}
+<section class="editorial-section editorial-divider" aria-labelledby="titolo-recensioni">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4 section-header-rule">
+    <div>
+      <span class="eyebrow mb-1">Dicono di noi</span>
+      <h2 class="h3 fw-bold mb-0" id="titolo-recensioni">Recensioni del Circolo</h2>
+    </div>
+    <a href="{{ valutazione_google.maps_url }}" target="_blank" rel="noopener noreferrer"
+       class="fw-semibold text-decoration-none">
+      Vedi su Google Maps <i class="bi bi-box-arrow-up-right ms-1"></i>
+    </a>
+  </div>
+
+  <div class="card card-static p-3 p-md-4">
+    <div class="card-body">
+      <div class="row g-4 align-items-center">
+        <div class="col-lg-4">
+          <div class="rating-score-box text-center text-lg-start">
+            <div class="d-flex align-items-baseline justify-content-center justify-content-lg-start gap-2 mb-1">
+              <span class="display-5 fw-bold text-club-dark">{{ valutazione_google.punteggio }}</span>
+              <span class="fs-5 text-muted fw-semibold">/ {{ valutazione_google.scala }}</span>
+            </div>
+            <div class="rating-stars fs-5 mb-2" aria-label="Valutazione 4.8 su 5 stelle">
+              <i class="bi bi-star-fill"></i>
+              <i class="bi bi-star-fill"></i>
+              <i class="bi bi-star-fill"></i>
+              <i class="bi bi-star-fill"></i>
+              <i class="bi bi-star-half"></i>
+            </div>
+            <span class="badge badge-club">
+              Su {{ valutazione_google.totale_recensioni }} recensioni Google Maps
+            </span>
+          </div>
+        </div>
+
+        <div class="col-lg-5">
+          <ul class="list-unstyled small mb-0 d-flex flex-column gap-2">
+            <li>
+              <i class="bi bi-geo-alt-fill text-emerald me-2"></i>
+              <strong>Indirizzo:</strong> {{ valutazione_google.indirizzo }}
+            </li>
+            <li>
+              <i class="bi bi-clock-fill text-emerald me-2"></i>
+              <strong>Orario campi:</strong> Tutti i giorni {{ valutazione_google.orario }}
+            </li>
+            <li>
+              <i class="bi bi-p-circle-fill text-emerald me-2"></i>
+              <strong>Accessibilità:</strong> {{ valutazione_google.accessibilita }}
+            </li>
+          </ul>
+        </div>
+
+        <div class="col-lg-3 text-lg-end">
+          <a href="{{ valutazione_google.maps_url }}"
+             target="_blank" rel="noopener noreferrer"
+             class="btn btn-club rounded-pill px-4 w-100 w-lg-auto">
+            <i class="bi bi-geo-alt me-1"></i> Leggi su Google Maps
+          </a>
+        </div>
+      </div>
+
+      {% if recensioni %}
+        <hr class="my-4">
+        <div class="row g-3">
+          {% for rec in recensioni %}
+            <div class="col-md-4">
+              <div class="border rounded-4 p-3 h-100 bg-light">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <strong class="small text-club-dark">{{ rec.autore }}</strong>
+                  <span class="badge badge-soft-green">{{ rec.voto }}/5</span>
+                </div>
+                <p class="small text-muted mb-2">{{ rec.testo }}</p>
+                {% if rec.data %}
+                  <small class="text-muted">{{ rec.data }}</small>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <hr class="my-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
+          <span>
+            <i class="bi bi-patch-check-fill text-emerald me-1"></i>
+            Le {{ valutazione_google.totale_recensioni }} recensioni verificate degli utenti sono disponibili direttamente sulla scheda ufficiale Google Maps del Circolo Tennis Fabbrico.
+          </span>
+          <a href="{{ valutazione_google.maps_url }}" target="_blank" rel="noopener noreferrer"
+             class="fw-semibold text-decoration-none">
+            Apri recensioni originali →
+          </a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

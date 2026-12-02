@@ -1,0 +1,483 @@
+{% extends "base.html" %}
+{% block title %}Bacheca Socio · CT Fabbrico 1970{% endblock %}
+
+{% macro tabella_prenotazioni(lista, azioni=False) %}
+  <div class="table-responsive">
+    <table class="table table-modern align-middle">
+      <thead>
+        <tr>
+          <th>Data</th><th>Orario</th><th>Campo</th><th>Tipo</th><th>Giocatori</th>
+          <th>Importo</th><th>Stato</th><th>Ricevuta</th>{% if azioni %}<th></th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in lista %}
+          <tr>
+            <td class="fw-semibold">{{ p.data.strftime('%d/%m/%Y') }}</td>
+            <td>{{ p.ora_inizio.strftime('%H:%M') }}–{{ p.ora_fine.strftime('%H:%M') }}</td>
+            <td>{{ p.campo.nome_campo }}</td>
+            <td>{{ p.tipo_prenotazione|etichetta }}</td>
+            <td class="small">
+              {% for pa in p.partecipanti %}
+                {{ pa.cliente.utente.nome_completo }}{% if pa.stato_invito == 'in_attesa' %} <span class="text-muted">(invitato)</span>{% endif %}{% if not loop.last %}, {% endif %}
+              {% else %}—{% endfor %}
+            </td>
+            <td class="fw-semibold">{{ p.importo_totale|euro }}</td>
+            <td>
+              <span class="badge {{ 'badge-emerald' if p.stato_pagamento == 'pagato' else ('badge-anthracite' if p.stato_pagamento == 'in_attesa' else 'text-bg-secondary') }}">
+                {{ p.stato_pagamento|etichetta }}
+              </span>
+            </td>
+            <td>
+              <a class="btn btn-outline-success btn-sm"
+                 href="{{ url_for('prenotazioni.dettaglio', id_prenotazione=p.id_prenotazione) }}">
+                <i class="bi bi-qr-code"></i> QR
+              </a>
+            </td>
+            {% if azioni %}
+              <td class="text-end">
+                {% if p.id_prenotazione in annullabili %}
+                  <form method="post" action="{{ url_for('prenotazioni.annulla', id_prenotazione=p.id_prenotazione) }}"
+                        onsubmit="return confirm('Annullare la prenotazione? Se pagata con crediti verrai rimborsato.');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-outline-danger btn-sm" type="submit">Annulla</button>
+                  </form>
+                {% endif %}
+              </td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endmacro %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <span class="badge badge-soft-green mb-1">Bacheca Socio</span>
+    <h1 class="h2 fw-bold mb-1" style="color: #0f172a;">Benvenuto, {{ current_user.nome_completo }}</h1>
+    <p class="text-muted mb-0">
+      {{ current_user.email }}{% if cliente and cliente.classifica_fitp %} · Classifica FITP {{ cliente.classifica_fitp }}{% endif %}
+    </p>
+  </div>
+  {% if cliente %}
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-success" href="{{ url_for('corsi_tornei.corsi') }}">Corsi</a>
+      <a class="btn btn-club" href="{{ url_for('prenotazioni.tabellone') }}">
+        <i class="bi bi-calendar-plus me-1"></i> Prenota un campo
+      </a>
+    </div>
+  {% endif %}
+</div>
+
+{% if cliente %}
+  {% if not certificato_valido %}
+    <div class="alert alert-danger border-0 shadow-sm rounded-4 d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4" role="alert">
+      <div class="d-flex align-items-center gap-3">
+        <span class="service-icon-box bg-danger text-white flex-shrink-0" style="width:42px;height:42px;">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+        </span>
+        <div>
+          <div class="fw-bold">Certificato medico mancante o scaduto</div>
+          <div class="small mb-0">
+            Per prenotare un campo o iscriverti ai tornei è obbligatorio caricare un certificato medico sportivo in corso di validità.
+          </div>
+        </div>
+      </div>
+      <a href="#upload-certificato" class="btn btn-club btn-sm rounded-pill px-3 flex-shrink-0">
+        <i class="bi bi-upload me-1"></i> Carica PDF ora
+      </a>
+    </div>
+  {% elif certificato_in_scadenza %}
+    <div class="alert alert-warning border-0 shadow-sm rounded-4 d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4" role="status">
+      <div class="d-flex align-items-center gap-3">
+        <span class="service-icon-box bg-warning text-dark flex-shrink-0" style="width:42px;height:42px;">
+          <i class="bi bi-clock-history"></i>
+        </span>
+        <div>
+          <div class="fw-bold">Certificato in scadenza</div>
+          <div class="small mb-0">
+            Certificato in scadenza il {{ cliente.certificato_medico_scadenza.strftime('%d/%m/%Y') }} (meno di 30 giorni).
+          </div>
+        </div>
+      </div>
+      <a href="#upload-certificato" class="btn btn-outline-club btn-sm rounded-pill px-3 flex-shrink-0">
+        <i class="bi bi-upload me-1"></i> Aggiorna PDF
+      </a>
+    </div>
+  {% endif %}
+
+  {# ---------- 3 Card Riepilogative ---------- #}
+  <div class="row g-4 mb-4">
+    <div class="col-md-4">
+      <div class="card h-100 p-2">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small fw-semibold text-muted text-uppercase">Saldo Crediti</span>
+            <span class="service-icon-box" style="width:38px;height:38px;font-size:1.05rem;"><i class="bi bi-wallet2"></i></span>
+          </div>
+          <p class="display-6 fw-bold text-club-dark mb-1">{{ saldo|euro }}</p>
+          <small class="text-muted">Utilizzabile per prenotazioni online</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card h-100 p-2">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small fw-semibold text-muted text-uppercase">Tesseramento FITP</span>
+            <span class="service-icon-box" style="width:38px;height:38px;font-size:1.05rem;"><i class="bi bi-person-badge"></i></span>
+          </div>
+          {% if tesseramento %}
+            <div class="mb-2">
+              <span class="badge badge-emerald">{{ tesseramento.tipologia|etichetta }}</span>
+            </div>
+            <div class="small">
+              {% if cliente.numero_tessera_fitp %}Tessera: <strong>{{ cliente.numero_tessera_fitp }}</strong><br>{% endif %}
+              Valido fino al <strong>{{ tesseramento.scadenza.strftime('%d/%m/%Y') }}</strong>
+            </div>
+          {% else %}
+            <div class="mb-2"><span class="badge badge-anthracite">Non socio</span></div>
+            <small class="text-muted">Si applica la tariffa non socio sui campi.</small>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card h-100 p-2">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small fw-semibold text-muted text-uppercase">Certificato Medico</span>
+            <span class="service-icon-box" style="width:38px;height:38px;font-size:1.05rem;"><i class="bi bi-heart-pulse"></i></span>
+          </div>
+          {% if not certificato_valido %}
+            <div class="mb-2"><span class="badge text-bg-danger">Mancante o scaduto</span></div>
+            <small class="text-muted d-block mb-2">Carica il PDF qui sotto per prenotare.</small>
+          {% elif certificato_in_scadenza %}
+            <div class="mb-2">
+              <span class="badge text-bg-warning text-dark">
+                Certificato in scadenza il {{ cliente.certificato_medico_scadenza.strftime('%d/%m/%Y') }} (meno di 30 giorni)
+              </span>
+            </div>
+            <small class="d-block mb-2">
+              {% if cliente.tipo_certificato %}Tipologia: <strong>{{ cliente.tipo_certificato|etichetta }}</strong>{% endif %}
+            </small>
+          {% else %}
+            <div class="mb-2"><span class="badge badge-emerald">Valido</span></div>
+            <small class="d-block mb-2">
+              Fino al <strong>{{ cliente.certificato_medico_scadenza.strftime('%d/%m/%Y') }}</strong>
+              {% if cliente.tipo_certificato %}({{ cliente.tipo_certificato|etichetta }}){% endif %}
+            </small>
+          {% endif %}
+          {% if certificato_pdf_presente %}
+            <a class="btn btn-outline-success btn-sm" target="_blank" rel="noopener"
+               href="{{ url_for('prenotazioni.visualizza_certificato', id_cliente=cliente.id_utente) }}">
+              <i class="bi bi-file-earmark-pdf me-1"></i> Apri PDF privato
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ---------- Upload Certificato PDF ---------- #}
+  <div class="card card-static mb-4" id="upload-certificato">
+    <div class="card-header bg-club text-white fw-semibold">
+      <i class="bi bi-upload me-1"></i> Carica o aggiorna certificato medico (PDF protetto)
+    </div>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('prenotazioni.carica_certificato') }}"
+            enctype="multipart/form-data" class="row g-3 align-items-end">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-md-5">
+          <label for="certificato_pdf" class="form-label small fw-semibold">File PDF (max 5 MB) *</label>
+          <input type="file" class="form-control form-control-sm" id="certificato_pdf" name="certificato_pdf"
+                 accept="application/pdf,.pdf" required>
+        </div>
+        <div class="col-md-3">
+          <label for="tipo_certificato" class="form-label small fw-semibold">Tipologia</label>
+          <select class="form-select form-select-sm" id="tipo_certificato" name="tipo_certificato">
+            <option value="non_agonistico" {{ 'selected' if cliente.tipo_certificato == 'non_agonistico' }}>Non agonistico</option>
+            <option value="agonistico" {{ 'selected' if cliente.tipo_certificato == 'agonistico' }}>Agonistico</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="data_scadenza" class="form-label small fw-semibold">Scadenza *</label>
+          <input type="date" class="form-control form-control-sm" id="data_scadenza" name="data_scadenza"
+                 min="{{ oggi.isoformat() }}"
+                 value="{{ cliente.certificato_medico_scadenza.isoformat() if cliente.certificato_medico_scadenza else '' }}"
+                 required>
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-club btn-sm w-100">Carica PDF</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {# ---------- Prossime Prenotazioni ---------- #}
+  <div class="card card-static mb-4">
+    <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+      <span>Prossime prenotazioni</span>
+      <span class="badge badge-soft-green">{{ prossime|length }}</span>
+    </div>
+    <div class="card-body p-0">
+      {% if prossime %}
+        {{ tabella_prenotazioni(prossime, azioni=True) }}
+      {% else %}
+        <p class="text-muted p-4 mb-0">Nessuna prenotazione in programma.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {# ---------- Inviti Ricevuti ---------- #}
+  <div class="card card-static mb-4">
+    <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+      <span>Inviti ricevuti da altri giocatori</span>
+      <span class="badge badge-soft-green">{{ inviti|length }}</span>
+    </div>
+    <div class="card-body p-0">
+      {% if inviti %}
+        <div class="table-responsive">
+          <table class="table table-modern">
+            <thead>
+              <tr><th>Data &amp; Ora</th><th>Campo</th><th>Organizzatore</th><th>Tua quota</th><th>Stato</th><th>Dettagli</th></tr>
+            </thead>
+            <tbody>
+              {% for inv in inviti %}
+                <tr>
+                  <td>{{ inv.prenotazione.data.strftime('%d/%m/%Y') }} · {{ inv.prenotazione.ora_inizio.strftime('%H:%M') }}</td>
+                  <td>{{ inv.prenotazione.campo.nome_campo }}</td>
+                  <td>{{ inv.prenotazione.utente.nome_completo }}</td>
+                  <td class="fw-semibold">{{ inv.quota_individuale|euro }}</td>
+                  <td>
+                    <span class="badge {{ 'badge-emerald' if inv.pagato else 'badge-anthracite' }}">
+                      {{ 'Pagato' if inv.pagato else (inv.stato_invito|etichetta) }}
+                    </span>
+                  </td>
+                  <td>
+                    <a class="btn btn-outline-success btn-sm"
+                       href="{{ url_for('prenotazioni.dettaglio', id_prenotazione=inv.id_prenotazione) }}">QR / Info</a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted p-4 mb-0">Nessun invito ricevuto al momento.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {# ---------- I miei Corsi & Tornei ---------- #}
+  <div class="row g-4 mb-4">
+    <div class="col-lg-7">
+      <div class="card card-static h-100">
+        <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+          <span>I miei corsi</span>
+          <a href="{{ url_for('corsi_tornei.corsi') }}" class="small text-decoration-none">Catalogo corsi →</a>
+        </div>
+        <div class="card-body p-0">
+          {% if iscrizioni_corsi %}
+            <div class="table-responsive">
+              <table class="table table-modern">
+                <thead>
+                  <tr><th>Corso</th><th>Docente</th><th>Frequenza / Tariffa</th><th>Stato</th></tr>
+                </thead>
+                <tbody>
+                  {% for i in iscrizioni_corsi %}
+                    <tr>
+                      <td>
+                        <div class="fw-semibold">{{ i.corso.titolo }}</div>
+                        <small class="text-muted">{{ i.corso.giorni_orari_abituali }}</small>
+                      </td>
+                      <td class="small">{{ i.corso.istruttore.utente.nome_completo }}</td>
+                      <td class="small">{{ i.note or '—' }}</td>
+                      <td>
+                        <span class="badge {{ 'badge-emerald' if i.stato_pagamento == 'pagato' else 'badge-anthracite' }}">
+                          {{ i.stato_pagamento|etichetta }}
+                        </span>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="text-muted p-4 mb-0">Nessuna iscrizione a corsi attiva.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card card-static h-100">
+        <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+          <span>I miei tornei</span>
+          <a href="{{ url_for('corsi_tornei.tornei') }}" class="small text-decoration-none">Tabelloni →</a>
+        </div>
+        <div class="card-body">
+          {% if miei_tornei %}
+            <ul class="list-group list-group-flush">
+              {% for pt in miei_tornei %}
+                <li class="list-group-item px-0">
+                  <div class="fw-semibold">{{ pt.torneo.nome_torneo }} {% if pt.torneo.edizione %}({{ pt.torneo.edizione }}){% endif %}</div>
+                  <div class="small text-muted">
+                    {{ pt.torneo.categoria or 'Open' }} · {{ pt.torneo.data_inizio.strftime('%d/%m/%Y') }} – {{ pt.torneo.data_fine.strftime('%d/%m/%Y') }}
+                  </div>
+                  {% if pt.cliente2 %}
+                    <div class="small">In coppia con {{ pt.cliente2.utente.nome_completo if pt.id_cliente1 == current_user.id_utente else pt.cliente1.utente.nome_completo }}</div>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="text-muted mb-0">Nessuna partecipazione a tornei registrata.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ---------- Estratto Conto Crediti & Storico Prenotazioni ---------- #}
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="card card-static h-100">
+        <div class="card-header bg-white fw-bold">Estratto conto crediti</div>
+        <div class="card-body p-0">
+          {% if movimenti %}
+            <div class="table-responsive">
+              <table class="table table-modern small">
+                <thead><tr><th>Data</th><th>Causale</th><th class="text-end">Importo</th></tr></thead>
+                <tbody>
+                  {% for m in movimenti[:12] %}
+                    <tr>
+                      <td class="text-muted">{{ m.data_ora.strftime('%d/%m/%Y') }}</td>
+                      <td>{{ m.causale or 'Movimento' }}</td>
+                      <td class="text-end fw-bold {{ 'text-emerald' if m.importo >= 0 else 'text-danger' }}">
+                        {{ '+' if m.importo > 0 else '' }}{{ m.importo|euro }}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="text-muted p-4 mb-0">Nessun movimento registrato.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="card card-static h-100">
+        <div class="card-header bg-white fw-bold">Storico prenotazioni</div>
+        <div class="card-body p-0">
+          {% if storico %}
+            {{ tabella_prenotazioni(storico) }}
+          {% else %}
+            <p class="text-muted p-4 mb-0">Nessuna prenotazione passata o annullata.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% else %}
+  <div class="card p-4">
+    <p class="mb-2">Area dedicata al ruolo <strong>{{ current_user.ruolo|etichetta }}</strong>.</p>
+    {% if current_user.ruolo == 'staff_tecnico' %}
+      <a class="btn btn-club btn-sm" href="{{ url_for('staff.agenda') }}">Vai all'Agenda Staff →</a>
+    {% elif current_user.ruolo == 'amministratore' %}
+      <a class="btn btn-club btn-sm" href="{{ url_for('admin.dashboard') }}">Vai al Pannello Admin →</a>
+    {% endif %}
+  </div>
+{% endif %}
+
+{% if cliente and mostra_popup_certificato %}
+  <div class="modal fade" id="modal-notifica-certificato" tabindex="-1"
+       aria-labelledby="modalNotificaCertificatoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+        <div class="modal-header bg-club text-white border-0 py-3 px-4">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-bell-fill fs-5 text-warning"></i>
+            <h5 class="modal-title fw-bold mb-0 text-white" id="modalNotificaCertificatoLabel" style="color: #ffffff !important;">
+              Avviso dalla Segreteria · Certificato Medico
+            </h5>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Chiudi"></button>
+        </div>
+        <div class="modal-body p-4 bg-white">
+          <p class="fw-semibold text-club-dark mb-2">
+            Gentile {{ current_user.nome }}, ti invitiamo a rinnovare e caricare il tuo certificato medico sportivo in formato PDF.
+          </p>
+          <p class="small text-muted mb-3">
+            Un certificato medico in corso di validità è necessario per continuare a prenotare i campi e partecipare alle attività del Circolo Tennis e Padel di Fabbrico.
+          </p>
+          <div class="bg-light border rounded-3 p-3 small mb-0">
+            <div class="mb-1">
+              <strong>Scadenza attuale registrata:</strong>
+              {% if cliente.certificato_medico_scadenza %}
+                {{ cliente.certificato_medico_scadenza.strftime('%d/%m/%Y') }}
+              {% else %}
+                Nessuna data registrata
+              {% endif %}
+            </div>
+            {% if cliente.notifica_certificato_inviata_il %}
+              <div class="text-muted">
+                <strong>Notifica inviata dalla segreteria il:</strong>
+                {{ cliente.notifica_certificato_inviata_il.strftime('%d/%m/%Y alle %H:%M') }}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+        <div class="modal-footer bg-light border-0 px-4 py-3 d-flex justify-content-between gap-2">
+          <button type="button" class="btn btn-outline-club btn-sm rounded-pill px-3" data-bs-dismiss="modal">
+            Ho capito / Chiudi
+          </button>
+          <a href="#upload-certificato"
+             id="btn-vai-upload-certificato"
+             class="btn btn-club btn-sm rounded-pill px-4">
+            <i class="bi bi-upload me-1"></i> Carica ora il certificato
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if cliente and mostra_popup_certificato %}
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      var modalEl = document.getElementById("modal-notifica-certificato");
+      if (!modalEl || typeof bootstrap === "undefined" || !bootstrap.Modal) {
+        return;
+      }
+      var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+      modal.show();
+
+      var uploadBtn = document.getElementById("btn-vai-upload-certificato");
+      if (uploadBtn) {
+        uploadBtn.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          modal.hide();
+          var target = document.getElementById("upload-certificato");
+          if (target) {
+            target.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+          var fileInput = document.getElementById("certificato_pdf");
+          if (fileInput) {
+            setTimeout(function () { fileInput.focus(); }, 350);
+          }
+        });
+      }
+    });
+  </script>
+{% endif %}
+{% endblock %}

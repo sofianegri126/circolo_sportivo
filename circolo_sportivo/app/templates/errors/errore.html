@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Errore {{ errore.code }}{% endblock %}
+
+{% block content %}
+<div class="text-center py-5">
+  <h1 class="display-4">{{ errore.code }}</h1>
+  <p class="lead">
+    {% if errore.code == 404 %}Pagina non trovata.
+    {% elif errore.code == 403 %}Non hai i permessi per accedere a questa pagina.
+    {% elif errore.code == 413 %}Il file caricato supera la dimensione massima consentita (5 MB).
+    {% else %}Richiesta non valida.{% endif %}
+  </p>
+  <a class="btn btn-success" href="{{ url_for('main.home') }}">Torna alla home</a>
+</div>
+{% endblock %}

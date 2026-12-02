@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Prenotazione #{{ prenotazione.id_prenotazione }} · CT Fabbrico 1970{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <span class="badge badge-soft-green mb-1">Ricevuta &amp; Accesso al Campo</span>
+    <h1 class="h2 fw-bold mb-0">Prenotazione #{{ prenotazione.id_prenotazione }}</h1>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-success" href="{{ url_for('prenotazioni.tabellone', data=prenotazione.data.isoformat()) }}">Tabellone</a>
+    {% if current_user.ruolo == 'cliente' %}
+      <a class="btn btn-club" href="{{ url_for('prenotazioni.area_personale') }}">Bacheca Socio</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card card-static mb-4">
+      <div class="card-header bg-club text-white fw-semibold">
+        Dettagli della prenotazione
+      </div>
+      <div class="card-body p-4">
+        <dl class="row mb-0">
+          <dt class="col-sm-4 text-muted">Campo</dt>
+          <dd class="col-sm-8 fw-semibold">{{ prenotazione.campo.nome_campo }}</dd>
+
+          <dt class="col-sm-4 text-muted">Data e orario</dt>
+          <dd class="col-sm-8">
+            {{ prenotazione.data.strftime('%d/%m/%Y') }} ·
+            <strong>{{ prenotazione.ora_inizio.strftime('%H:%M') }} – {{ prenotazione.ora_fine.strftime('%H:%M') }}</strong>
+          </dd>
+
+          <dt class="col-sm-4 text-muted">Tipologia</dt>
+          <dd class="col-sm-8">{{ prenotazione.tipo_prenotazione|etichetta }}</dd>
+
+          <dt class="col-sm-4 text-muted">Intestatario</dt>
+          <dd class="col-sm-8">{{ prenotazione.utente.nome_completo }} ({{ prenotazione.utente.email }})</dd>
+
+          <dt class="col-sm-4 text-muted">Servizi automatici</dt>
+          <dd class="col-sm-8">
+            {% if prenotazione.campo.coperto %}
+              <span class="badge badge-soft-green me-1">Illuminazione interna inclusa</span>
+              {% if prenotazione.extra_riscaldamento %}
+                <span class="badge badge-anthracite me-1">Riscaldamento invernale (Ott–Mar)</span>
+              {% else %}
+                <span class="badge bg-light text-dark border me-1">Riscaldamento non attivo (Apr–Set)</span>
+              {% endif %}
+            {% else %}
+              {% if prenotazione.extra_luce %}
+                <span class="badge badge-anthracite me-1">Illuminazione esterna (serale / meteo)</span>
+              {% else %}
+                <span class="badge badge-soft-green me-1">Luce diurna (nessun supplemento)</span>
+              {% endif %}
+            {% endif %}
+          </dd>
+
+          <dt class="col-sm-4 text-muted">Importo totale</dt>
+          <dd class="col-sm-8 fw-bold text-club-dark">{{ prenotazione.importo_totale|euro }}</dd>
+
+          <dt class="col-sm-4 text-muted">Stato pagamento</dt>
+          <dd class="col-sm-8">
+            <span class="badge {{ 'badge-emerald' if prenotazione.stato_pagamento == 'pagato' else ('text-bg-danger' if prenotazione.stato_pagamento == 'annullato' else 'badge-anthracite') }}">
+              {{ prenotazione.stato_pagamento|etichetta }}
+            </span>
+            {% if prenotazione.metodo_pagamento %}
+              <small class="text-muted ms-1">({{ prenotazione.metodo_pagamento|etichetta }})</small>
+            {% endif %}
+          </dd>
+        </dl>
+
+        {% if prenotazione.partecipanti %}
+          <hr>
+          <h2 class="h6 fw-bold mb-2">Giocatori partecipanti e quote</h2>
+          <ul class="list-group list-group-flush small">
+            {% for pa in prenotazione.partecipanti %}
+              <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                <span>
+                  {{ pa.cliente.utente.nome_completo }}
+                  <span class="text-muted">({{ pa.stato_invito|etichetta }})</span>
+                </span>
+                <span>
+                  {{ pa.quota_individuale|euro }}
+                  {% if pa.pagato %}
+                    <span class="badge badge-emerald ms-1">Pagato</span>
+                  {% else %}
+                    <span class="badge badge-anthracite ms-1">Da saldare</span>
+                  {% endif %}
+                </span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+      {% if annullabile %}
+        <div class="card-footer bg-white text-end p-3">
+          <form method="post" action="{{ url_for('prenotazioni.annulla', id_prenotazione=prenotazione.id_prenotazione) }}"
+                onsubmit="return confirm('Annullare la prenotazione? Se pagata con crediti verrai rimborsato.');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-outline-danger btn-sm" type="submit">Annulla prenotazione</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="card card-static">
+      <div class="card-header bg-white fw-bold">
+        Notifica Email (SMTP)
+      </div>
+      <div class="card-body p-4">
+        <div class="alert {{ 'alert-success' if esito_email.inviata else 'alert-light border' }} mb-3">
+          {{ esito_email.dettaglio }}
+        </div>
+        <form method="post" action="{{ url_for('prenotazioni.reinvia_email', id_prenotazione=prenotazione.id_prenotazione) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-outline-success btn-sm">
+            Invia / Verifica email di conferma
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card card-static text-center h-100">
+      <div class="card-header bg-club text-white fw-semibold">
+        QR Code di accesso al campo
+      </div>
+      <div class="card-body p-4 d-flex flex-column align-items-center justify-content-center">
+        <div class="qr-box mb-3">
+          <img src="data:image/png;base64,{{ qr_base64 }}"
+               alt="QR Code prenotazione #{{ prenotazione.id_prenotazione }}"
+               class="qr-img">
+        </div>
+        <p class="small text-muted mb-2">
+          Mostra questo QR Code al lettore d'ingresso o in segreteria prima della partita.
+        </p>
+        <code class="small text-break bg-light border rounded-3 px-2 py-1">{{ payload_qr }}</code>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

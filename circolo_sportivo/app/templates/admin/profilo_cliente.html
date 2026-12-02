@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block title %}Profilo {{ cliente.utente.nome_completo }} · Admin CT Fabbrico 1970{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <span class="badge badge-soft-green mb-1">Scheda Socio · Amministrazione</span>
+    <h1 class="h2 fw-bold mb-1">{{ cliente.utente.nome_completo }}</h1>
+    <p class="text-muted mb-0">
+      {{ cliente.utente.email }}
+      {% if cliente.utente.telefono %} · Tel. {{ cliente.utente.telefono }}{% endif %}
+      {% if cliente.classifica_fitp %} · Classifica FITP {{ cliente.classifica_fitp }}{% endif %}
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('corsi_tornei.corsi') }}" class="btn btn-outline-club btn-sm rounded-pill px-3">
+      <i class="bi bi-arrow-left me-1"></i> Torna ai Corsi
+    </a>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-club btn-sm rounded-pill px-3">
+      <i class="bi bi-speedometer2 me-1"></i> Dashboard Admin
+    </a>
+  </div>
+</div>
+
+{# ---------- Anagrafica, Saldo, Tesseramento, Certificato ---------- #}
+<div class="row g-4 mb-4">
+  <div class="col-md-4">
+    <div class="card card-static h-100 p-2">
+      <div class="card-body">
+        <div class="small text-muted text-uppercase fw-semibold mb-2">Dati anagrafici &amp; Saldo</div>
+        <ul class="list-unstyled small mb-3">
+          <li class="mb-1"><strong>Data nascita:</strong> {{ cliente.data_nascita.strftime('%d/%m/%Y') if cliente.data_nascita else '—' }}</li>
+          <li class="mb-1"><strong>Codice Fiscale:</strong> {{ cliente.codice_fiscale or '—' }}</li>
+          <li class="mb-1"><strong>Tessera FITP:</strong> {{ cliente.numero_tessera_fitp or '—' }}</li>
+          <li class="mb-0">
+            <strong>Saldo crediti:</strong>
+            <span class="fw-bold text-club-dark">{{ saldo|euro }}</span>
+          </li>
+        </ul>
+        <form method="post" action="{{ url_for('admin.ricarica_crediti', id_cliente=cliente.id_utente) }}" class="d-flex gap-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="redirect_to" value="profilo">
+          <input type="number" step="0.50" min="1" max="1000" name="importo" class="form-control form-control-sm rounded-pill" placeholder="Ricarica €" required>
+          <button class="btn btn-club btn-sm rounded-pill px-3" type="submit">Ricarica</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card card-static h-100 p-2">
+      <div class="card-body">
+        <div class="small text-muted text-uppercase fw-semibold mb-2">Tesseramento FITP</div>
+        {% if tesseramento %}
+          <span class="badge badge-emerald mb-2">{{ tesseramento.tipologia|etichetta }}</span>
+          <p class="small mb-0">Valido fino al <strong>{{ tesseramento.scadenza.strftime('%d/%m/%Y') }}</strong></p>
+        {% else %}
+          <span class="badge bg-secondary mb-2">Non socio / Scaduto</span>
+          <p class="small text-muted mb-0">Nessun tesseramento attivo alla data odierna.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card card-static h-100 p-2">
+      <div class="card-body">
+        <div class="small text-muted text-uppercase fw-semibold mb-2">Certificato Medico</div>
+        <div class="mb-2">
+          {% if certificato_in_scadenza %}
+            <span class="badge text-bg-warning text-dark">In scadenza entro 30 gg</span>
+          {% elif certificato_valido %}
+            <span class="badge badge-emerald">Valido</span>
+          {% else %}
+            <span class="badge text-bg-danger">Mancante o scaduto</span>
+          {% endif %}
+          {% if cliente.tipo_certificato %}
+            <span class="badge bg-light text-dark border">{{ cliente.tipo_certificato|etichetta }}</span>
+          {% endif %}
+        </div>
+        <div class="small mb-2">
+          <strong>Scadenza:</strong>
+          {{ cliente.certificato_medico_scadenza.strftime('%d/%m/%Y') if cliente.certificato_medico_scadenza else 'Non impostata' }}
+        </div>
+        {% if cliente.notifica_certificato_pendente %}
+          <div class="mb-2">
+            <span class="badge badge-soft-green">
+              <i class="bi bi-bell-fill me-1"></i>Notifica inviata (in attesa di lettura)
+              {% if cliente.notifica_certificato_inviata_il %}
+                · {{ cliente.notifica_certificato_inviata_il.strftime('%d/%m/%Y %H:%M') }}
+              {% endif %}
+            </span>
+          </div>
+        {% elif cliente.notifica_certificato_inviata_il %}
+          <div class="mb-2">
+            <span class="badge bg-light text-muted border">
+              Notifica visualizzata ({{ cliente.notifica_certificato_inviata_il.strftime('%d/%m/%Y') }})
+            </span>
+          </div>
+        {% endif %}
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          {% if certificato_pdf_presente %}
+            <a href="{{ url_for('prenotazioni.visualizza_certificato', id_cliente=cliente.id_utente) }}"
+               target="_blank" rel="noopener" class="btn btn-outline-club btn-sm rounded-pill">
+              <i class="bi bi-file-earmark-pdf me-1"></i> Apri PDF
+            </a>
+          {% endif %}
+          {% if current_user.ruolo == 'amministratore' %}
+            <form method="post" action="{{ url_for('admin.manda_notifica_certificato', id_cliente=cliente.id_utente) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="redirect_to" value="profilo">
+              <button type="submit" class="btn btn-club btn-sm rounded-pill">
+                <i class="bi bi-bell me-1"></i> Manda notifica
+              </button>
+            </form>
+          {% endif %}
+        </div>
+
+        <hr class="my-2">
+        <form method="post"
+              action="{{ url_for('admin.aggiorna_certificato', id_cliente=cliente.id_utente) }}"
+              enctype="multipart/form-data"
+              class="d-flex flex-column gap-2 mt-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="redirect_to" value="profilo">
+          <div class="small fw-semibold text-club-dark">
+            <i class="bi bi-upload me-1"></i> Carica / sostituisci certificato PDF
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <select name="tipo_certificato" class="form-select form-select-sm" aria-label="Tipologia certificato">
+                <option value="non_agonistico" {{ 'selected' if cliente.tipo_certificato == 'non_agonistico' }}>Non agonistico</option>
+                <option value="agonistico" {{ 'selected' if cliente.tipo_certificato == 'agonistico' }}>Agonistico</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <input type="date" name="scadenza" class="form-control form-control-sm"
+                     aria-label="Data di scadenza certificato"
+                     value="{{ cliente.certificato_medico_scadenza.isoformat() if cliente.certificato_medico_scadenza else '' }}">
+            </div>
+          </div>
+          <input type="file" name="certificato_pdf" accept="application/pdf,.pdf"
+                 class="form-control form-control-sm" aria-label="File PDF certificato medico">
+          <button type="submit" class="btn btn-club btn-sm rounded-pill w-100">
+            <i class="bi bi-check2-circle me-1"></i> Salva certificato / PDF
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ---------- Iscrizioni Corsi & Tornei ---------- #}
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card card-static h-100">
+      <div class="card-header bg-club text-white fw-semibold d-flex justify-content-between align-items-center">
+        <span>Corsi iscritti</span>
+        <span class="badge bg-white text-club-dark">{{ iscrizioni_corsi|length }}</span>
+      </div>
+      <div class="card-body p-0 table-responsive">
+        {% if iscrizioni_corsi %}
+          <table class="table table-modern mb-0">
+            <thead><tr><th>Corso</th><th>Data</th><th>Stato</th></tr></thead>
+            <tbody>
+              {% for ic in iscrizioni_corsi %}
+                <tr>
+                  <td class="fw-semibold">{{ ic.corso.titolo }}</td>
+                  <td class="small">{{ ic.data_iscrizione.strftime('%d/%m/%Y') }}</td>
+                  <td><span class="badge {{ 'badge-emerald' if ic.stato_pagamento == 'pagato' else 'badge-anthracite' }}">{{ ic.stato_pagamento|etichetta }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p class="text-muted p-4 mb-0 small">Nessuna iscrizione ai corsi.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card card-static h-100">
+      <div class="card-header bg-club text-white fw-semibold d-flex justify-content-between align-items-center">
+        <span>Tornei</span>
+        <span class="badge bg-white text-club-dark">{{ tornei|length }}</span>
+      </div>
+      <div class="card-body p-0 table-responsive">
+        {% if tornei %}
+          <table class="table table-modern mb-0">
+            <thead><tr><th>Torneo</th><th>Tipo</th><th>Periodo</th></tr></thead>
+            <tbody>
+              {% for pt in tornei %}
+                <tr>
+                  <td class="fw-semibold">{{ pt.torneo.nome_torneo }}</td>
+                  <td class="small">{{ pt.torneo.tipo_gara|etichetta }}</td>
+                  <td class="small">{{ pt.torneo.data_inizio.strftime('%d/%m/%Y') }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p class="text-muted p-4 mb-0 small">Nessuna partecipazione a tornei.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ---------- Ultime Prenotazioni ---------- #}
+<div class="card card-static">
+  <div class="card-header bg-club text-white fw-semibold d-flex justify-content-between align-items-center">
+    <span>Ultime prenotazioni campo</span>
+    <span class="badge bg-white text-club-dark">{{ prenotazioni|length }}</span>
+  </div>
+  <div class="card-body p-0 table-responsive">
+    {% if prenotazioni %}
+      <table class="table table-modern mb-0">
+        <thead><tr><th>ID</th><th>Data</th><th>Orario</th><th>Campo</th><th>Importo</th><th>Stato</th></tr></thead>
+        <tbody>
+          {% for p in prenotazioni %}
+            <tr>
+              <td>#{{ p.id_prenotazione }}</td>
+              <td>{{ p.data.strftime('%d/%m/%Y') }}</td>
+              <td>{{ p.ora_inizio.strftime('%H:%M') }}–{{ p.ora_fine.strftime('%H:%M') }}</td>
+              <td>{{ p.campo.nome_campo }}</td>
+              <td class="fw-semibold">{{ p.importo_totale|euro }}</td>
+              <td><span class="badge {{ 'badge-emerald' if p.stato_pagamento == 'pagato' else 'bg-secondary' }}">{{ p.stato_pagamento|etichetta }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="text-muted p-4 mb-0 small">Nessuna prenotazione registrata.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

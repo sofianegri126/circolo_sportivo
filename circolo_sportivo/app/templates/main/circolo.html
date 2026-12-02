@@ -1,0 +1,360 @@
+{% extends "base.html" %}
+{% block title %}Il Circolo · CT Fabbrico 1970{% endblock %}
+
+{% block head_extra %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+{% endblock %}
+
+{% block content %}
+{# ---------- Blocco Introduttivo Editoriale a 2 Colonne (Testo a sinistra, Foto a destra) ---------- #}
+<section class="editorial-section pt-2">
+  <div class="row g-4 g-lg-5 align-items-center">
+    <div class="col-lg-6">
+      <div class="card card-static h-100 p-3 p-md-4">
+        <div class="card-body d-flex flex-column p-0">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <img src="{{ url_for('static', filename='img/logo_fabbrico.png') }}"
+                 alt="Logo originale Circolo Tennis Fabbrico 1970"
+                 class="rounded-circle border bg-white p-1 flex-shrink-0"
+                 width="62" height="62">
+            <div>
+              <span class="eyebrow mb-1">Dal 1970 · La Vita del Circolo</span>
+              <h1 class="h2 fw-bold mb-0">Circolo Tennis e Padel Fabbrico</h1>
+            </div>
+          </div>
+
+          <p class="text-muted mb-3">
+            Il <strong>Circolo Tennis Fabbrico</strong> affonda le sue radici negli anni '60 grazie alla passione di
+            Rodolfo Landini e nasce ufficialmente nel <strong>1970</strong> con il primo campo pubblico nel fossato del
+            Castello Guidotti (<em>Circolo Tennis Giardino</em>). Nel <strong>1990</strong> si trasferisce nell'attuale
+            impianto della zona sportiva in <strong>Via dello Sport, 5</strong>, arricchito nel <strong>2023</strong> dal
+            campo da Padel.
+          </p>
+
+          <ul class="list-unstyled bg-light border rounded-3 p-3 mb-0 small mt-auto">
+            <li class="mb-2"><strong>Sede impianto:</strong> Via dello Sport, 5 – 42042 Fabbrico (RE)</li>
+            <li class="mb-2"><strong>Email ufficiale:</strong> <a href="mailto:ctfabbrico@gmail.com">ctfabbrico@gmail.com</a></li>
+            <li class="mb-2"><strong>Telefono struttura:</strong> 0522 650356</li>
+            <li class="mb-2"><strong>Tesseramenti &amp; Prenotazione Tennis:</strong> 333 3620263</li>
+            <li class="mb-2"><strong>Corsi Tennis (S.A.T. &amp; Adulti):</strong> 339 4818456</li>
+            <li class="mb-2"><strong>Prenotazione Campo da Padel:</strong> 349 8186970</li>
+            <li class="mb-0"><strong>Orari:</strong> Prenotazione online 09:00 – 22:00 (orari segreteria variabili per stagione).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="photo-frame h-100">
+        <img src="{{ url_for('static', filename='img/foto_circolo_da_fuori.jpg') }}"
+             alt="Esterno del Circolo Tennis e Padel di Fabbrico"
+             class="photo-cover" style="height: 430px;">
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ---------- Dove Siamo: Mappa Interattiva ---------- #}
+<section class="editorial-section editorial-divider">
+  <div class="mb-4 section-header-rule">
+    <span class="eyebrow mb-1">Sede &amp; Indicazioni</span>
+    <h2 class="h4 fw-bold mb-0">Dove siamo — Via dello Sport, 5 · Fabbrico (RE)</h2>
+  </div>
+  <div class="card card-static">
+    <div class="card-header bg-club text-white d-flex justify-content-between align-items-center">
+      <span class="fw-semibold"><i class="bi bi-geo-alt me-1"></i> Mappa Impianto Sportivo</span>
+      <small>44.8717° N, 10.8137° E</small>
+    </div>
+    <div class="card-body p-3 p-md-4 d-flex flex-column">
+      <div id="mappa-circolo" class="mappa-circolo mb-3" style="min-height: 360px;"
+           aria-label="Mappa del Circolo Tennis e Padel di Fabbrico in Via dello Sport, 5"></div>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <small class="text-muted">Clicca sul segnaposto nella mappa per aprire le indicazioni su Google Maps.</small>
+        <a class="btn btn-outline-success btn-sm"
+           href="https://www.google.com/maps/dir/?api=1&destination=44.87167,10.81372"
+           target="_blank" rel="noopener noreferrer">
+          Indicazioni Google Maps →
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ---------- Consiglio Direttivo & Vita di Circolo ---------- #}
+<section class="editorial-section editorial-divider">
+  <div class="card card-static p-3 p-md-4">
+    <div class="card-body">
+      <div class="row g-4 g-lg-5 align-items-center">
+        <div class="col-lg-5">
+          <div class="photo-frame">
+            <img src="{{ url_for('static', filename='img/presidente_amministrazione.jpg') }}"
+                 alt="Consiglio Direttivo del Circolo Tennis Fabbrico"
+                 class="photo-cover" style="height: 290px;">
+          </div>
+        </div>
+        <div class="col-lg-7">
+          <span class="eyebrow mb-2">La Vita del Circolo · Governance</span>
+          <h2 class="h4 fw-bold mb-2">Consiglio Direttivo</h2>
+          <p class="small text-muted mb-3">
+            Con Assemblea del <strong>03/05/2026</strong> è stato rinnovato il Consiglio Direttivo che coordina le attività sportive, la scuola federale, i tornei e la manutenzione degli impianti di Via dello Sport, 5.
+          </p>
+          <div class="row g-2 small">
+            <div class="col-sm-6"><strong>Presidente:</strong> Luca Soliani</div>
+            <div class="col-sm-6"><strong>Vicepresidente:</strong> Giancarlo Ferrari</div>
+            <div class="col-sm-6"><strong>Segretario:</strong> Massimo Bellesia</div>
+            <div class="col-sm-6"><strong>Resp. Padel:</strong> Paolo Lombardini</div>
+            <div class="col-sm-6"><strong>Comunicazione ed Eventi:</strong> Nicola Mastini</div>
+            <div class="col-sm-6"><strong>Resp. Amministrativo:</strong> Marco Gaioni</div>
+            <div class="col-sm-6"><strong>Rapporti FIT-CONI:</strong> Luca Masiello</div>
+            <div class="col-sm-6"><strong>Manutenzione:</strong> Alberto Guidetti</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ---------- Galleria Fotografica della Struttura ---------- #}
+<section class="editorial-section editorial-divider">
+  <div class="mb-4 section-header-rule">
+    <span class="eyebrow mb-1">Le Strutture</span>
+    <h2 class="h4 fw-bold mb-0">Galleria Fotografica della Struttura</h2>
+  </div>
+
+  {% set slides_galleria = [
+    {
+      'file': 'img/foto_circolo_da_fuori.jpg',
+      'alt': 'Ingresso e sede esterna del Circolo Tennis Fabbrico'
+    },
+    {
+      'file': 'img/campo_tennis_scoperto.jpg',
+      'alt': 'Campo Tennis Scoperto in erba sintetica'
+    },
+    {
+      'file': 'img/campo_tennis_coperto.jpg',
+      'alt': 'Campo Tennis Coperto in erba sintetica'
+    },
+    {
+      'file': 'img/campo_tennis_coperto2.jpg',
+      'alt': 'Campo Tennis Coperto durante un incontro con pubblico'
+    },
+    {
+      'file': 'img/campo_padel1.jpg',
+      'alt': 'Campo Padel Scoperto panoramico'
+    },
+    {
+      'file': 'img/campo_padel2.jpg',
+      'alt': 'Panoramica campo padel con illuminazione serale'
+    },
+    {
+      'file': 'img/galleria1.jpg',
+      'alt': 'Fotografia della struttura del Circolo Tennis Fabbrico 1'
+    },
+    {
+      'file': 'img/galleria2.jpg',
+      'alt': 'Fotografia della struttura del Circolo Tennis Fabbrico 2'
+    },
+    {
+      'file': 'img/galleria3.jpg',
+      'alt': 'Fotografia della struttura del Circolo Tennis Fabbrico 3'
+    },
+    {
+      'file': 'img/galleria4.jpg',
+      'alt': 'Fotografia della struttura del Circolo Tennis Fabbrico 4'
+    }
+  ] %}
+
+  <div class="gallery-carousel-wrap">
+    <div id="galleria-circolo-carousel"
+         class="carousel slide"
+         data-bs-interval="4000"
+         data-bs-pause="false"
+         data-bs-wrap="true">
+      <div class="gallery-photo-box">
+        <div class="carousel-inner">
+          {% for slide in slides_galleria %}
+            <div class="carousel-item {{ 'active' if loop.first }}">
+              <img src="{{ url_for('static', filename=slide.file) }}"
+                   alt="{{ slide.alt }}"
+                   class="gallery-carousel-img">
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="carousel-indicators gallery-carousel-dots" role="tablist" aria-label="Indicatori galleria fotografica">
+        {% for slide in slides_galleria %}
+          <button type="button"
+                  data-bs-target="#galleria-circolo-carousel"
+                  data-bs-slide-to="{{ loop.index0 }}"
+                  class="{{ 'active' if loop.first }}"
+                  aria-current="{{ 'true' if loop.first else 'false' }}"
+                  aria-label="Mostra foto {{ loop.index }}"></button>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ---------- Amarcord ---------- #}
+<section class="editorial-section editorial-divider">
+  <div class="card card-static p-3 p-md-4">
+    <div class="card-body">
+      <div class="mb-4 section-header-rule">
+        <span class="eyebrow mb-1">Dal 1970</span>
+        <h2 class="h4 fw-bold mb-0">Amarcord — La Storia del Circolo</h2>
+      </div>
+      <div class="row g-3 small text-muted">
+        <div class="col-md-3">
+          <div class="border-start border-3 border-success ps-3 h-100">
+            <strong class="text-club-dark d-block">Anni '60</strong>
+            Il tennis fabbricese nasce grazie alla passione di Rodolfo Landini, che realizza il primo campo privato nella villa di famiglia.
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="border-start border-3 border-success ps-3 h-100">
+            <strong class="text-club-dark d-block">1970 · Circolo Tennis Giardino</strong>
+            Nasce il primo campo pubblico nel fossato del Castello Guidotti, animato da Giancarlo Ferrari, Gilda Davolio Marani e dai fratelli Paolo e Paola Menozzi.
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="border-start border-3 border-success ps-3 h-100">
+            <strong class="text-club-dark d-block">1990 · Via dello Sport, 5</strong>
+            La Cooperativa "Luigi Ferrari" realizza il nuovo impianto nella zona sportiva con due campi in erba sintetica, di cui uno coperto.
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="border-start border-3 border-success ps-3 h-100">
+            <strong class="text-club-dark d-block">1997 – Oggi · Open &amp; Padel</strong>
+            Dalla Coppa Italia al prestigioso Torneo Open Femminile di Seconda Categoria, fino all'inaugurazione del campo da Padel nel 2023.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="staff-tecnico" class="editorial-section editorial-divider">
+  <div class="mb-4 section-header-rule">
+    <span class="eyebrow mb-1">Attività e Corsi · Maestri &amp; Preparatori</span>
+    <h2 class="h4 fw-bold mb-0">Staff Tecnico del Circolo</h2>
+  </div>
+  <div class="row g-4">
+    {% for s in staff %}
+      <div class="col-md-6">
+        <div class="card h-100 p-2">
+          <div class="card-body d-flex gap-3 align-items-start">
+            <div class="rounded-circle bg-club text-white d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
+                 style="width: 52px; height: 52px; font-size: 1.1rem;">
+              {{ s.utente.nome[0] }}{{ s.utente.cognome[0] }}
+            </div>
+            <div>
+              <h3 class="h5 fw-bold mb-1">{{ s.utente.nome_completo }}</h3>
+              <div class="mb-2">
+                <span class="badge badge-emerald">{{ s.ruolo_tecnico|etichetta }}</span>
+                {% if s.qualifica_fitp %}
+                  <span class="badge bg-light text-dark border">{{ s.qualifica_fitp }}</span>
+                {% endif %}
+              </div>
+              <div class="mb-2">
+                <a href="{{ url_for('main.contatta_staff', id_staff=s.id_utente) }}"
+                   class="staff-email-link small fw-semibold text-decoration-none">
+                  <i class="bi bi-envelope-fill me-1"></i> {{ s.utente.email }}
+                </a>
+              </div>
+              {% if s.bio %}
+                <p class="small text-muted mb-0">{{ s.bio }}</p>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <p class="text-muted">Nessun membro dello staff registrato.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script>
+    (function () {
+      const lat = 44.87167;
+      const lng = 10.81372;
+      const gmapsDirectionsUrl = "https://www.google.com/maps/dir/?api=1&destination=" + lat + "," + lng;
+
+      const mappa = L.map("mappa-circolo").setView([lat, lng], 16);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+      }).addTo(mappa);
+
+      const marker = L.marker([lat, lng]).addTo(mappa);
+      marker.bindTooltip("Clicca sul segnaposto per aprire le indicazioni su Google Maps", {
+        direction: "top",
+        offset: [0, -28]
+      });
+      marker.bindPopup(
+        "<strong>Circolo Tennis Fabbrico A.S.D. (1970)</strong><br>" +
+        "Via dello Sport, 5 – 42042 Fabbrico (RE)<br>" +
+        "<small>Clicca sul segnaposto per aprire le indicazioni su Google Maps</small>"
+      ).openPopup();
+
+      marker.on("click", function () {
+        window.open(gmapsDirectionsUrl, "_blank", "noopener,noreferrer");
+      });
+
+      const galleriaEl = document.getElementById("galleria-circolo-carousel");
+      if (galleriaEl && typeof bootstrap !== "undefined" && bootstrap.Carousel) {
+        const dots = Array.prototype.slice.call(
+          galleriaEl.querySelectorAll(".gallery-carousel-dots [data-bs-slide-to]")
+        );
+        const carousel = bootstrap.Carousel.getOrCreateInstance(galleriaEl, {
+          interval: false,
+          ride: false,
+          pause: false,
+          wrap: true
+        });
+
+        function aggiornaPuntinoAttivo(activeIdx) {
+          dots.forEach(function (dot, i) {
+            const isAct = i === activeIdx;
+            dot.classList.toggle("active", isAct);
+            dot.setAttribute("aria-current", isAct ? "true" : "false");
+          });
+        }
+
+        let autoTimer = null;
+        function riavviaTimer() {
+          if (autoTimer) {
+            clearInterval(autoTimer);
+          }
+          autoTimer = setInterval(function () {
+            carousel.next();
+          }, 4000);
+        }
+
+        galleriaEl.addEventListener("slide.bs.carousel", function (ev) {
+          if (typeof ev.to === "number") {
+            aggiornaPuntinoAttivo(ev.to);
+          }
+        });
+
+        dots.forEach(function (dot, idx) {
+          dot.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            carousel.to(idx);
+            aggiornaPuntinoAttivo(idx);
+            riavviaTimer();
+          });
+        });
+
+        riavviaTimer();
+      }
+    })();
+  </script>
+{% endblock %}

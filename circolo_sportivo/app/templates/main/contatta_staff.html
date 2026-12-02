@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Contatta {{ membro.utente.nome_completo }} — Circolo Tennis e Padel Fabbrico{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="mb-3">
+        <a href="{{ url_for('main.circolo') }}#staff-tecnico" class="btn btn-sm btn-outline-club rounded-pill">
+          <i class="bi bi-arrow-left me-1"></i> Torna a Il Circolo
+        </a>
+      </div>
+
+      <div class="card p-3 p-md-4">
+        <div class="card-body">
+          <div class="d-flex align-items-center gap-3 pb-3 mb-4 border-bottom">
+            <div class="rounded-circle bg-club text-white d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
+                 style="width: 56px; height: 56px; font-size: 1.15rem;">
+              {{ membro.utente.nome[0] }}{{ membro.utente.cognome[0] }}
+            </div>
+            <div>
+              <span class="badge badge-emerald mb-1">{{ membro.ruolo_tecnico|etichetta }}</span>
+              {% if membro.qualifica_fitp %}
+                <span class="badge bg-light text-dark border mb-1">{{ membro.qualifica_fitp }}</span>
+              {% endif %}
+              <h1 class="h4 fw-bold mb-1">Scrivi a {{ membro.utente.nome_completo }}</h1>
+              <div class="small text-muted">
+                <i class="bi bi-envelope me-1"></i> Destinatario: <strong>{{ membro.utente.email }}</strong>
+              </div>
+            </div>
+          </div>
+
+          {% if inviata %}
+            <div class="alert alert-success border-0 rounded-4 mb-4" role="status">
+              <div class="fw-semibold mb-1">
+                <i class="bi bi-check-circle-fill me-1"></i> Messaggio inviato
+              </div>
+              <div class="small mb-0">
+                La tua richiesta per <strong>{{ membro.utente.nome_completo }}</strong> ({{ membro.utente.email }}) è stata elaborata correttamente.
+              </div>
+            </div>
+          {% endif %}
+
+          <form method="post" action="{{ url_for('main.contatta_staff', id_staff=membro.id_utente) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="mittente_nome" class="form-label fw-semibold small">Il tuo nome e cognome</label>
+                <input type="text"
+                       class="form-control"
+                       id="mittente_nome"
+                       name="mittente_nome"
+                       value="{{ form_data.mittente_nome }}"
+                       placeholder="Es. Mario Rossi"
+                       required>
+              </div>
+              <div class="col-md-6">
+                <label for="mittente_email" class="form-label fw-semibold small">La tua email</label>
+                <input type="email"
+                       class="form-control"
+                       id="mittente_email"
+                       name="mittente_email"
+                       value="{{ form_data.mittente_email }}"
+                       placeholder="nome@esempio.it"
+                       required>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="oggetto" class="form-label fw-semibold small">Oggetto</label>
+              <input type="text"
+                     class="form-control"
+                     id="oggetto"
+                     name="oggetto"
+                     value="{{ form_data.oggetto }}"
+                     placeholder="Oggetto del messaggio"
+                     required>
+            </div>
+
+            <div class="mb-4">
+              <label for="messaggio" class="form-label fw-semibold small">Messaggio</label>
+              <textarea class="form-control"
+                        id="messaggio"
+                        name="messaggio"
+                        rows="6"
+                        placeholder="Scrivi qui la tua richiesta (informazioni sui corsi, disponibilità orari, lezioni individuali...)"
+                        required>{{ form_data.messaggio }}</textarea>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <span class="small text-muted">
+                <i class="bi bi-shield-check me-1"></i> Il messaggio viene recapitato direttamente allo staff tecnico.
+              </span>
+              <button type="submit" class="btn btn-club rounded-pill px-4">
+                <i class="bi bi-send-fill me-1"></i> Invia email
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

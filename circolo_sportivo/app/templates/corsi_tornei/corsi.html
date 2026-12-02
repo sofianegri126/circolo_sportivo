@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+{% block title %}Corsi · CT Fabbrico 1970{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-3 section-header-rule">
+  <div>
+    <span class="eyebrow mb-1">Scuola Tennis &amp; Corsi · Stagione Ottobre – Maggio</span>
+    <h1 class="h2 fw-bold mb-1">Corsi Tennis &amp; Padel</h1>
+    <p class="text-muted mb-0">
+      Scuola S.A.T., corsi principianti, agonisti, preparazione atletica e padel. Info corsi: <strong>339 4818456</strong> · <strong>0522 650356</strong>.
+    </p>
+  </div>
+  {% if minorenne %}
+    <span class="badge badge-club py-2 px-3">
+      Profilo Under 18: sconto -100,00 € attivo sui corsi Principianti
+    </span>
+  {% endif %}
+</div>
+
+{# ---------- Galleria Scuola Tennis ---------- #}
+<section class="mb-5">
+  <div class="row g-3">
+    <div class="col-sm-6 col-lg-3">
+      <div class="gallery-card h-100">
+        <div class="gallery-img-wrap">
+          <img src="{{ url_for('static', filename='img/corso_principianti1.jpg') }}"
+               alt="Corsi Principianti e Scuola Tennis CT Fabbrico" class="gallery-img">
+        </div>
+        <div class="p-3">
+          <span class="badge badge-soft-green mb-1">Principianti</span>
+          <div class="fw-bold small">Gruppi serali in Campo Tennis Coperto</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <div class="gallery-card h-100">
+        <div class="gallery-img-wrap">
+          <img src="{{ url_for('static', filename='img/corso_under1.jpg') }}"
+               alt="Scuola Tennis Under CT Fabbrico" class="gallery-img">
+        </div>
+        <div class="p-3">
+          <span class="badge badge-soft-green mb-1">Scuola Under</span>
+          <div class="fw-bold small">Percorso formativo pomeridiano ragazzi</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <div class="gallery-card h-100">
+        <div class="gallery-img-wrap">
+          <img src="{{ url_for('static', filename='img/corso_under2.jpg') }}"
+               alt="Scuola S.A.T. e allenamento giovanile CT Fabbrico" class="gallery-img">
+        </div>
+        <div class="p-3">
+          <span class="badge badge-soft-green mb-1">Scuola S.A.T. &amp; Giovanili</span>
+          <div class="fw-bold small">Avviamento al tennis per bambini e ragazzi</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <div class="gallery-card h-100">
+        <div class="gallery-img-wrap">
+          <img src="{{ url_for('static', filename='img/preparazione_atletica.jpg') }}"
+               alt="Preparazione atletica e perfezionamento fisico CT Fabbrico" class="gallery-img">
+        </div>
+        <div class="p-3">
+          <span class="badge badge-soft-green mb-1">Agonistica &amp; Atletica</span>
+          <div class="fw-bold small">Perfezionamento tecnico e preparazione fisica</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ---------- Elenco Corsi a Tendina Espandibile ---------- #}
+<div class="d-flex flex-column gap-3">
+  {% for c in corsi %}
+    {% set iscritti = c.iscrizioni|length %}
+    {% set posti_residui = [0, c.posti_disponibili - iscritti]|max %}
+    {% set info = dettagli_corsi[c.id_corso] %}
+    {% set tar = info.tariffe %}
+    {% set collapse_id = "dettagli-corso-" ~ c.id_corso %}
+    {% set participants_collapse_id = "partecipanti-corso-" ~ c.id_corso %}
+
+    <div class="card card-static">
+      {# Vista compatta iniziale: esclusivamente Titolo, Posti liberi, Giorni della settimana e freccia tendina #}
+      <div class="card-body p-3 p-md-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div>
+            <h2 class="h5 fw-bold mb-2">{{ c.titolo }}</h2>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <span class="badge {{ 'badge-soft-green' if posti_residui > 0 else 'text-bg-danger' }}">
+                {{ posti_residui }} posti disponibili
+              </span>
+              <span class="badge bg-light text-dark border">
+                <i class="bi bi-calendar-week me-1 text-emerald"></i> {{ info.giorni }}
+              </span>
+              <span class="badge bg-light text-dark border">
+                <i class="bi bi-clock me-1 text-emerald"></i> {{ info.orario }}
+              </span>
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            {% if is_admin %}
+              <button class="btn btn-club btn-sm corso-toggle-btn d-inline-flex align-items-center gap-2"
+                      type="button"
+                      data-bs-toggle="collapse"
+                      data-bs-target="#{{ participants_collapse_id }}"
+                      aria-expanded="false"
+                      aria-controls="{{ participants_collapse_id }}">
+                <i class="bi bi-people-fill"></i>
+                <span>Vedi partecipanti ({{ iscritti }})</span>
+                <i class="bi bi-chevron-down chevron-toggle"></i>
+              </button>
+            {% endif %}
+
+            <button class="btn btn-outline-success btn-sm corso-toggle-btn d-inline-flex align-items-center gap-2"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#{{ collapse_id }}"
+                    aria-expanded="false"
+                    aria-controls="{{ collapse_id }}">
+              <span>Dettagli e iscrizione</span>
+              <i class="bi bi-chevron-down chevron-toggle"></i>
+            </button>
+          </div>
+        </div>
+
+        {% if is_admin %}
+          <div class="collapse" id="{{ participants_collapse_id }}">
+            <hr class="my-3">
+            <div class="bg-light border rounded-4 p-3">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="fw-bold text-club-dark small text-uppercase">
+                  <i class="bi bi-people me-1 text-emerald"></i> Elenco iscritti — {{ c.titolo }}
+                </div>
+                <span class="badge badge-club">{{ iscritti }} / {{ c.posti_disponibili }}</span>
+              </div>
+              {% set lista_iscritti = iscritti_per_corso.get(c.id_corso, []) %}
+              {% if lista_iscritti %}
+                <ul class="list-group list-group-flush rounded-3 border bg-white">
+                  {% for iscr in lista_iscritti %}
+                    <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3">
+                      <div>
+                        <span class="fw-semibold">{{ iscr.cliente.utente.nome_completo }}</span>
+                        <span class="small text-muted ms-2">{{ iscr.cliente.utente.email }}</span>
+                        <span class="badge {{ 'badge-emerald' if iscr.stato_pagamento == 'pagato' else 'badge-anthracite' }} ms-2">
+                          {{ iscr.stato_pagamento|etichetta }}
+                        </span>
+                      </div>
+                      <a href="{{ url_for('admin.profilo_cliente', id_cliente=iscr.id_cliente) }}"
+                         class="btn btn-outline-club btn-sm rounded-pill px-3">
+                        <i class="bi bi-person-badge me-1"></i> Vai al loro profilo personale
+                      </a>
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <p class="small text-muted mb-0">Nessun partecipante iscritto al momento.</p>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+
+        {# Tendina espandibile con tutti i dettagli aggiuntivi #}
+        <div class="collapse" id="{{ collapse_id }}">
+          <hr class="my-4">
+          <div class="row g-4 align-items-start">
+            <div class="col-md-4">
+              <div class="photo-frame">
+                <img src="{{ c|img_corso }}" class="photo-cover" style="height: 200px;" alt="{{ c.titolo }}">
+              </div>
+            </div>
+
+            <div class="col-md-8">
+              <div class="d-flex flex-wrap gap-2 mb-3">
+                <span class="badge badge-club">{{ c.livello|etichetta }}</span>
+                <span class="badge {{ 'badge-anthracite' if c.disciplina == 'padel' else 'badge-emerald' }}">
+                  {{ 'Preparazione Atletica' if 'preparazione atletica' in c.titolo.lower() else (c.disciplina|etichetta) }}
+                </span>
+                <span class="badge bg-light text-dark border">{{ c.durata_minuti }} min</span>
+                <span class="badge bg-light text-dark border">Iscritti: {{ iscritti }} / {{ c.posti_disponibili }}</span>
+                {% if info.solo_under %}
+                  <span class="badge badge-anthracite">Riservato Under 18 (&lt; 18 anni)</span>
+                {% endif %}
+                {% if c.livello == 'agonista' %}
+                  <span class="badge badge-anthracite">Richiede certificato agonistico</span>
+                {% endif %}
+              </div>
+
+              <ul class="list-unstyled small mb-3">
+                <li class="mb-1">
+                  <strong>Orario esatto:</strong> {{ info.giorni }} · {{ info.orario }}
+                </li>
+                <li class="mb-1">
+                  <strong>Periodo:</strong> Ottobre – Maggio ({{ c.data_inizio.strftime('%d/%m/%Y') }} – {{ c.data_fine.strftime('%d/%m/%Y') }})
+                </li>
+                <li class="mb-1">
+                  <strong>Campo assegnato:</strong> {{ info.campo.nome_campo if info.campo else 'Da definire' }}
+                </li>
+                <li class="mb-1">
+                  <strong>{{ 'Preparatore atletico' if c.istruttore.ruolo_tecnico == 'preparatore_atletico' else 'Maestro' }}:</strong>
+                  {{ c.istruttore.utente.nome_completo }}
+                  {% if c.istruttore.qualifica_fitp %}({{ c.istruttore.qualifica_fitp }}){% endif %}
+                </li>
+              </ul>
+
+              {% if info.nota_extra %}
+                <div class="alert alert-light border rounded-3 small py-2 px-3 mb-3">
+                  <i class="bi bi-info-circle me-1 text-emerald"></i> {{ info.nota_extra }}
+                </div>
+              {% endif %}
+
+              {% if info.solo_under %}
+                <div class="alert alert-warning border rounded-3 small py-2 px-3 mb-3">
+                  <i class="bi bi-shield-exclamation me-1"></i>
+                  <strong>Requisito età:</strong> il Corso Tennis Under è riservato esclusivamente agli atleti minorenni (età inferiore a 18 anni).
+                </div>
+              {% endif %}
+
+              {% if tar.ha_frequenza %}
+                <div class="bg-light border rounded-3 p-3 small mb-3">
+                  <div class="fw-bold text-club-dark mb-1">Tariffe annuali (Ottobre – Maggio):</div>
+                  <ul class="mb-1 ps-3">
+                    <li>
+                      1 volta/settimana: <strong>{{ tar.opzioni['1x'].base|euro }}</strong>
+                      <span class="text-muted">(Under 18: <strong>{{ tar.opzioni['1x'].under18|euro }}</strong>)</span>
+                    </li>
+                    <li>
+                      2 volte/settimana: <strong>{{ tar.opzioni['2x'].base|euro }}</strong>
+                      <span class="text-muted">(Under 18: <strong>{{ tar.opzioni['2x'].under18|euro }}</strong>)</span>
+                    </li>
+                  </ul>
+                  <div class="text-emerald fw-semibold">
+                    Sconto minorenni (&lt; 18 anni): -{{ tar.sconto_minorenni|euro }} su entrambe le opzioni.
+                  </div>
+                </div>
+              {% else %}
+                <div class="bg-light border rounded-3 p-3 small mb-3">
+                  <strong>Tariffa annuale:</strong>
+                  <span class="fw-bold text-club-dark">{{ tar.tariffa_unica|euro }}</span> all'anno
+                </div>
+              {% endif %}
+
+              <div>
+                {% if current_user.is_authenticated and current_user.ruolo == 'cliente' %}
+                  {% if c.id_corso in miei_corsi %}
+                    <button class="btn btn-outline-success" disabled>Già iscritto</button>
+                  {% elif info.solo_under and maggiorenne %}
+                    <button class="btn btn-secondary" disabled>
+                      Iscrizione riservata ai minorenni (&lt; 18 anni)
+                    </button>
+                  {% elif posti_residui > 0 %}
+                    <form method="post" action="{{ url_for('corsi_tornei.iscriviti_corso', id_corso=c.id_corso) }}"
+                          class="d-flex flex-wrap align-items-end gap-2 form-iscrizione-corso"
+                          data-corso-titolo="{{ c.titolo }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      {% if tar.ha_frequenza %}
+                        <div class="flex-grow-1" style="min-width: 240px;">
+                          <label for="freq-{{ c.id_corso }}" class="form-label small fw-semibold mb-1">
+                            Scegli frequenza settimanale
+                          </label>
+                          <select class="form-select form-select-sm rounded-pill" id="freq-{{ c.id_corso }}" name="frequenza">
+                            <option value="1x">
+                              1 volta/settimana — {{ tar.opzioni['1x'].finale|euro }}{% if minorenne %} (sconto Under 18){% endif %}
+                            </option>
+                            <option value="2x">
+                              2 volte/settimana — {{ tar.opzioni['2x'].finale|euro }}{% if minorenne %} (sconto Under 18){% endif %}
+                            </option>
+                          </select>
+                        </div>
+                      {% endif %}
+                      <button type="submit" class="btn btn-club">Iscriviti al corso</button>
+                    </form>
+                  {% else %}
+                    <button class="btn btn-secondary" disabled>Posti esauriti</button>
+                  {% endif %}
+                {% elif not current_user.is_authenticated %}
+                  <a href="{{ url_for('auth.login', next=request.full_path) }}" class="btn btn-outline-success">
+                    Accedi come cliente per iscriverti
+                  </a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <p class="text-muted">Nessun corso attivo al momento.</p>
+  {% endfor %}
+</div>
+
+{# ---------- Modale Popup Conferma Iscrizione Corso ---------- #}
+<div class="modal fade" id="modalConfermaCorso" tabindex="-1" aria-labelledby="modalConfermaCorsoLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow">
+      <div class="modal-header bg-club text-white border-0">
+        <h5 class="modal-title fw-bold" id="modalConfermaCorsoLabel">
+          <i class="bi bi-mortarboard me-2"></i>Conferma iscrizione corso
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Chiudi"></button>
+      </div>
+      <div class="modal-body p-4">
+        <p class="fw-semibold mb-2">Sei sicuro di volerti iscrivere a questo corso?</p>
+        <div class="bg-light border rounded-3 p-3 small text-muted mb-0" id="riepilogo-popup-corso"></div>
+      </div>
+      <div class="modal-footer border-0 pt-0 px-4 pb-4 gap-2">
+        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">No</button>
+        <button type="button" class="btn btn-club rounded-pill px-4" id="btn-conferma-corso-si">Sì</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const modalEl = document.getElementById("modalConfermaCorso");
+    if (!modalEl || typeof bootstrap === "undefined") return;
+    const modal = new bootstrap.Modal(modalEl);
+    const riepilogoEl = document.getElementById("riepilogo-popup-corso");
+    const btnSi = document.getElementById("btn-conferma-corso-si");
+    let formSelezionato = null;
+
+    document.querySelectorAll(".form-iscrizione-corso").forEach(function (form) {
+      form.addEventListener("submit", function (ev) {
+        if (form.dataset.confermato === "1") return;
+        ev.preventDefault();
+        formSelezionato = form;
+        riepilogoEl.textContent = form.dataset.corsoTitolo || "Corso selezionato";
+        modal.show();
+      });
+    });
+
+    btnSi.addEventListener("click", function () {
+      if (!formSelezionato) return;
+      formSelezionato.dataset.confermato = "1";
+      modal.hide();
+      formSelezionato.submit();
+    });
+  });
+</script>
+{% endblock %}

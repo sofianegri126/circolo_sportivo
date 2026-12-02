@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Agenda Staff · CT Fabbrico 1970{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <span class="badge badge-soft-green mb-1">Area Tecnica</span>
+    <h1 class="h2 fw-bold mb-0">Agenda Staff &amp; Lezioni</h1>
+  </div>
+  <span class="badge badge-club py-2 px-3">{{ current_user.nome_completo }} ({{ current_user.ruolo|etichetta }})</span>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card card-static mb-4">
+      <div class="card-header bg-club text-white fw-semibold">
+        Lezioni programmate in campo
+      </div>
+      <div class="card-body p-0">
+        {% if lezioni %}
+          <div class="table-responsive">
+            <table class="table table-modern">
+              <thead>
+                <tr><th>Data</th><th>Orario</th><th>Campo</th><th>Docente</th><th>Corso</th><th>QR</th></tr>
+              </thead>
+              <tbody>
+                {% for l in lezioni %}
+                  <tr>
+                    <td class="fw-semibold">{{ l.data.strftime('%d/%m/%Y') }}</td>
+                    <td>{{ l.ora_inizio.strftime('%H:%M') }}–{{ l.ora_fine.strftime('%H:%M') }}</td>
+                    <td>{{ l.campo.nome_campo }}</td>
+                    <td class="small">{{ l.maestro.utente.nome_completo if l.maestro else '—' }}</td>
+                    <td class="small">{{ l.corso.titolo if l.corso else 'Lezione individuale' }}</td>
+                    <td>
+                      <a class="btn btn-outline-success btn-sm"
+                         href="{{ url_for('prenotazioni.dettaglio', id_prenotazione=l.id_prenotazione) }}">QR</a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="text-muted p-4 mb-0">Nessuna lezione programmata.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card card-static">
+      <div class="card-header bg-white fw-bold">
+        Corsi assegnati e allievi iscritti
+      </div>
+      <div class="card-body">
+        {% for c in corsi %}
+          <div class="bg-light border rounded-4 p-3 mb-3">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <h2 class="h6 fw-bold mb-1">{{ c.titolo }}</h2>
+                <small class="text-muted">
+                  {{ c.disciplina|etichetta }} · {{ c.livello|etichetta }} ·
+                  {{ c.giorni_orari_abituali or 'Orario da definire' }}
+                </small>
+              </div>
+              <span class="badge badge-emerald">{{ c.iscrizioni|length }} / {{ c.posti_disponibili }} iscritti</span>
+            </div>
+            {% if c.iscrizioni %}
+              <ul class="small mt-2 mb-0 ps-3">
+                {% for i in c.iscrizioni %}
+                  <li>
+                    <strong>{{ i.cliente.utente.nome_completo }}</strong> ({{ i.stato_pagamento|etichetta }})
+                    {% if i.note %} · <span class="text-muted">{{ i.note }}</span>{% endif %}
+                  </li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+        {% else %}
+          <p class="text-muted mb-0">Nessun corso assegnato.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card card-static">
+      <div class="card-header bg-club text-white fw-semibold">
+        Pianifica una nuova lezione
+      </div>
+      <div class="card-body p-4">
+        <form method="post" action="{{ url_for('staff.nuova_lezione') }}" class="row g-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="col-12">
+            <label for="id_campo" class="form-label small fw-semibold">Campo</label>
+            <select id="id_campo" name="id_campo" class="form-select" required>
+              {% for ca in campi %}
+                <option value="{{ ca.id_campo }}">{{ ca.nome_campo }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% if is_admin %}
+            <div class="col-12">
+              <label for="id_maestro" class="form-label small fw-semibold">Maestro / Preparatore</label>
+              <select id="id_maestro" name="id_maestro" class="form-select" required>
+                {% for m in maestri %}
+                  <option value="{{ m.id_utente }}">{{ m.utente.nome_completo }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          {% endif %}
+          <div class="col-md-6">
+            <label for="data" class="form-label small fw-semibold">Data</label>
+            <input type="date" id="data" name="data" class="form-control" min="{{ oggi.isoformat() }}" value="{{ oggi.isoformat() }}" required>
+          </div>
+          <div class="col-md-3">
+            <label for="ora_inizio" class="form-label small fw-semibold">Ora</label>
+            <select id="ora_inizio" name="ora_inizio" class="form-select" required>
+              {% for h in ore %}
+                <option value="{{ h }}">{{ '%02d' % h }}:00</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label for="durata" class="form-label small fw-semibold">Durata</label>
+            <select id="durata" name="durata" class="form-select" required>
+              <option value="1">1 ora</option>
+              <option value="2">2 ore</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label for="id_corso" class="form-label small fw-semibold">Corso associato (opzionale)</label>
+            <select id="id_corso" name="id_corso" class="form-select">
+              <option value="">Lezione individuale</option>
+              {% for c in corsi %}
+                <option value="{{ c.id_corso }}">{{ c.titolo }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-12">
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="checkbox" id="extra_luce" name="extra_luce">
+              <label class="form-check-label small" for="extra_luce">Illuminazione</label>
+            </div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="checkbox" id="extra_riscaldamento" name="extra_riscaldamento">
+              <label class="form-check-label small" for="extra_riscaldamento">Riscaldamento</label>
+            </div>
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-club w-100">Salva lezione in agenda</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
