@@ -61,12 +61,16 @@ def agenda():
         query_corsi = query_corsi.filter(Corso.id_istruttore == current_user.id_utente)
     corsi = query_corsi.order_by(Corso.data_inizio).all()
 
-    campi = Campo.query.filter_by(stato="disponibile").order_by(Campo.id_campo).all()
+    campi_tutti = Campo.query.order_by(Campo.id_campo).all()
+    campi = [c for c in campi_tutti if c.prenotabile]
     maestri = (
         StaffTecnico.query
         .options(joinedload(StaffTecnico.utente))
         .order_by(StaffTecnico.id_utente)
         .all()
+    )
+    stato_tabellone_oggi = regole.get_stato_tabellone(
+        oggi, current_user=current_user, campi=campi_tutti
     )
 
     return render_template(
@@ -75,8 +79,11 @@ def agenda():
         lezioni=lezioni,
         corsi=corsi,
         campi=campi,
+        campi_tabellone=campi_tutti,
         maestri=maestri,
         ore=regole.ore_slot(),
+        ore_str=regole.ore_slot_str(),
+        stato_tabellone_oggi=stato_tabellone_oggi,
         is_admin=is_admin,
     )
 
@@ -127,6 +134,13 @@ def nuova_lezione():
             id_corso = int(f["id_corso"])
         except ValueError:
             id_corso = None
+
+    disponibile, motivo_non_disp, _ = regole.verifica_disponibilita_slot(
+        campo, data_sel, time(ora_inizio), time(ora_inizio + durata), exclude_corso_id=id_corso
+    )
+    if not disponibile:
+        flash(motivo_non_disp, "danger")
+        return redirect(url_for("staff.agenda"))
 
     try:
         prenotazione = PrenotazioneCampo(

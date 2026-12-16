@@ -45,7 +45,12 @@
 
 {# Gestione Campi #}
 <div class="card card-static mb-4">
-  <div class="card-header bg-club text-white fw-semibold">Gestione Stato Campi</div>
+  <div class="card-header bg-club text-white fw-semibold d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span>Gestione Stato Campi</span>
+    <a href="{{ url_for('prenotazioni.tabellone') }}" class="btn btn-light btn-sm rounded-pill px-3 text-club-dark fw-semibold">
+      <i class="bi bi-calendar3 me-1"></i> Tabellone disponibilità
+    </a>
+  </div>
   <div class="card-body p-0 table-responsive">
     <table class="table table-modern">
       <thead>
@@ -342,59 +347,123 @@
 </div>
 
 <script>
-document.addEventListener("DOMContentLoaded", function () {
-  var filterButtons = document.querySelectorAll(".js-filtro-livello");
-  var rows = document.querySelectorAll("#tabella-iscritti-body .js-riga-iscritto");
-  var countEl = document.getElementById("conteggio-iscritti-visibili");
-  var emptyRow = document.getElementById("nessun-iscritto-filtro");
+(function () {
+  var STORAGE_OPEN_KEY = "admin_iscritti_aperto";
+  var STORAGE_SCROLL_KEY = "admin_iscritti_scroll_y";
   var collapseEl = document.getElementById("collapse-iscritti");
   var toggleBar = document.getElementById("barra-toggle-iscritti");
   var toggleBtn = document.querySelector('[data-bs-target="#collapse-iscritti"]');
+  var labelSpan = toggleBtn ? toggleBtn.querySelector("span") : null;
   var totalClienti = {{ statistiche.clienti_totali }};
 
-  filterButtons.forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var selected = btn.getAttribute("data-livello") || "tutti";
-      filterButtons.forEach(function (other) {
-        var isCurrent = other === btn;
-        other.classList.toggle("btn-club", isCurrent);
-        other.classList.toggle("btn-outline-club", !isCurrent);
-      });
-
-      var visible = 0;
-      rows.forEach(function (row) {
-        var levels = (row.getAttribute("data-livelli") || "").split(/\s+/).filter(Boolean);
-        var match = selected === "tutti" || levels.indexOf(selected) !== -1;
-        row.classList.toggle("d-none", !match);
-        if (match) {
-          visible += 1;
-        }
-      });
-
-      if (countEl) {
-        countEl.innerHTML = "Visualizzati: <strong>" + visible + "</strong>";
+  // Ripristino sincrono prima del DOMContentLoaded per evitare sfarfallio al caricamento
+  try {
+    if (collapseEl && sessionStorage.getItem(STORAGE_OPEN_KEY) === "true") {
+      if (!collapseEl.classList.contains("show")) {
+        collapseEl.classList.add("show");
       }
-      if (emptyRow) {
-        emptyRow.classList.toggle("d-none", visible > 0);
+      if (toggleBar) {
+        toggleBar.classList.add("border-bottom");
       }
-    });
-  });
-
-  if (collapseEl && toggleBar && toggleBtn) {
-    var labelSpan = toggleBtn.querySelector("span");
-    collapseEl.addEventListener("shown.bs.collapse", function () {
-      toggleBar.classList.add("border-bottom");
+      if (toggleBtn) {
+        toggleBtn.classList.remove("collapsed");
+        toggleBtn.setAttribute("aria-expanded", "true");
+      }
       if (labelSpan) {
         labelSpan.textContent = "Nascondi elenco iscritti";
       }
-    });
-    collapseEl.addEventListener("hidden.bs.collapse", function () {
-      toggleBar.classList.remove("border-bottom");
-      if (labelSpan) {
-        labelSpan.textContent = "Vedi tutti gli iscritti (" + totalClienti + ")";
+    } else if (collapseEl && collapseEl.classList.contains("show") && labelSpan) {
+      labelSpan.textContent = "Nascondi elenco iscritti";
+    }
+  } catch (e) {}
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var filterButtons = document.querySelectorAll(".js-filtro-livello");
+    var rows = document.querySelectorAll("#tabella-iscritti-body .js-riga-iscritto");
+    var countEl = document.getElementById("conteggio-iscritti-visibili");
+    var emptyRow = document.getElementById("nessun-iscritto-filtro");
+
+    // Ripristino eventuale scroll salvato prima del submit di un form interno
+    try {
+      var savedScrollRaw = sessionStorage.getItem(STORAGE_SCROLL_KEY);
+      if (savedScrollRaw !== null) {
+        sessionStorage.removeItem(STORAGE_SCROLL_KEY);
+        var savedScrollY = parseInt(savedScrollRaw, 10);
+        if (!isNaN(savedScrollY)) {
+          window.scrollTo(0, savedScrollY);
+          window.addEventListener("load", function () {
+            window.scrollTo(0, savedScrollY);
+          }, { once: true });
+        }
       }
+    } catch (e) {}
+
+    filterButtons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var selected = btn.getAttribute("data-livello") || "tutti";
+        filterButtons.forEach(function (other) {
+          var isCurrent = other === btn;
+          other.classList.toggle("btn-club", isCurrent);
+          other.classList.toggle("btn-outline-club", !isCurrent);
+        });
+
+        var visible = 0;
+        rows.forEach(function (row) {
+          var levels = (row.getAttribute("data-livelli") || "").split(/\s+/).filter(Boolean);
+          var match = selected === "tutti" || levels.indexOf(selected) !== -1;
+          row.classList.toggle("d-none", !match);
+          if (match) {
+            visible += 1;
+          }
+        });
+
+        if (countEl) {
+          countEl.innerHTML = "Visualizzati: <strong>" + visible + "</strong>";
+        }
+        if (emptyRow) {
+          emptyRow.classList.toggle("d-none", visible > 0);
+        }
+      });
     });
-  }
-});
+
+    if (collapseEl) {
+      collapseEl.addEventListener("shown.bs.collapse", function () {
+        if (toggleBar) {
+          toggleBar.classList.add("border-bottom");
+        }
+        if (labelSpan) {
+          labelSpan.textContent = "Nascondi elenco iscritti";
+        }
+        try {
+          sessionStorage.setItem(STORAGE_OPEN_KEY, "true");
+        } catch (e) {}
+      });
+
+      collapseEl.addEventListener("hidden.bs.collapse", function () {
+        if (toggleBar) {
+          toggleBar.classList.remove("border-bottom");
+        }
+        if (labelSpan) {
+          labelSpan.textContent = "Vedi tutti gli iscritti (" + totalClienti + ")";
+        }
+        try {
+          sessionStorage.setItem(STORAGE_OPEN_KEY, "false");
+        } catch (e) {}
+      });
+
+      var formsInterni = collapseEl.querySelectorAll("form");
+      formsInterni.forEach(function (form) {
+        form.addEventListener("submit", function () {
+          try {
+            if (collapseEl.classList.contains("show")) {
+              sessionStorage.setItem(STORAGE_OPEN_KEY, "true");
+            }
+            sessionStorage.setItem(STORAGE_SCROLL_KEY, String(window.scrollY));
+          } catch (e) {}
+        });
+      });
+    }
+  });
+})();
 </script>
 {% endblock %}

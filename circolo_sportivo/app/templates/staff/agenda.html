@@ -7,7 +7,12 @@
     <span class="badge badge-soft-green mb-1">Area Tecnica</span>
     <h1 class="h2 fw-bold mb-0">Agenda Staff &amp; Lezioni</h1>
   </div>
-  <span class="badge badge-club py-2 px-3">{{ current_user.nome_completo }} ({{ current_user.ruolo|etichetta }})</span>
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <a href="{{ url_for('prenotazioni.tabellone') }}" class="btn btn-outline-club btn-sm rounded-pill px-3">
+      <i class="bi bi-grid-3x3-gap me-1"></i> Tabellone campi
+    </a>
+    <span class="badge badge-club py-2 px-3">{{ current_user.nome_completo }} ({{ current_user.ruolo|etichetta }})</span>
+  </div>
 </div>
 
 <div class="row g-4">
@@ -149,6 +154,49 @@
             <button type="submit" class="btn btn-club w-100">Salva lezione in agenda</button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <div class="card card-static mt-4">
+      <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+        <span>Occupazione campi oggi ({{ oggi.strftime('%d/%m/%Y') }})</span>
+        <a href="{{ url_for('prenotazioni.tabellone') }}" class="small text-decoration-none">Apri tabellone →</a>
+      </div>
+      <div class="card-body p-0 table-responsive">
+        <table class="table table-sm table-modern mb-0 text-center align-middle">
+          <thead>
+            <tr>
+              <th>Ora</th>
+              {% for ca in campi_tabellone %}
+                <th>{{ ca.nome_campo }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for ora_str in ore_str %}
+              <tr>
+                <th scope="row" class="small fw-semibold">{{ ora_str }}</th>
+                {% for ca in campi_tabellone %}
+                  {% set cella = stato_tabellone_oggi.get((ca.id_campo, ora_str), {}) %}
+                  {% set st = cella.get('stato', 'libero') %}
+                  <td>
+                    {% if st == 'manutenzione' %}
+                      <span class="slot-pill slot-manutenzione">Manutenzione</span>
+                    {% elif st == 'corso' %}
+                      <span class="slot-pill slot-corso" title="{{ cella.get('dettaglio') or 'Corso' }}">Corso</span>
+                    {% elif st == 'torneo' %}
+                      <span class="slot-pill slot-torneo" title="{{ cella.get('dettaglio') or 'Torneo' }}">Torneo</span>
+                    {% elif st == 'occupato' or st == 'tua_prenotazione' %}
+                      <span class="slot-pill slot-occupato" title="{{ cella.get('dettaglio') or 'Occupato' }}">Occupato</span>
+                    {% else %}
+                      <span class="small text-muted">Libero</span>
+                    {% endif %}
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
     </div>
   </div>

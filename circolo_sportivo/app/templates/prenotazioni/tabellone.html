@@ -106,36 +106,51 @@
             </tr>
           </thead>
           <tbody>
-            {% for h in ore %}
+            {% for ora_str in ore_str %}
+              {% set h = ora_str[:2]|int %}
               <tr>
-                <th scope="row" class="bg-light fw-bold text-dark" style="min-width: 78px;">{{ '%02d' % h }}:00</th>
+                <th scope="row" class="bg-light fw-bold text-dark" style="min-width: 78px;">{{ ora_str }}</th>
                 {% for c in campi %}
-                  {% set stato = occupati.get((c.id_campo, h)) %}
-                  {% set tipo_occ = tipi_occupati.get((c.id_campo, h)) %}
-                  {% if not c.prenotabile %}
+                  {% set cella = stato_tabellone.get((c.id_campo, ora_str), {}) %}
+                  {% set stato = cella.get('stato', 'libero') %}
+                  {% if stato == 'manutenzione' or not c.prenotabile %}
                     <td><span class="slot-pill slot-manutenzione">Manutenzione</span></td>
-                  {% elif stato == 'mia' %}
+                  {% elif stato == 'tua_prenotazione' %}
                     <td>
                       <a class="slot-pill slot-mia text-decoration-none"
-                         href="{{ url_for('prenotazioni.dettaglio', id_prenotazione=mie_prenotazioni[(c.id_campo, h)]) }}"
+                         href="{{ url_for('prenotazioni.dettaglio', id_prenotazione=cella.get('id_prenotazione')) }}"
                          title="Apri ricevuta e QR Code">
                         <i class="bi bi-qr-code"></i> Tua prenotazione
                       </a>
                     </td>
-                  {% elif stato == 'altri' %}
-                    {% if tipo_occ == 'lezione' %}
-                      <td><span class="slot-pill slot-corso">Corso</span></td>
-                    {% elif tipo_occ == 'torneo' %}
-                      <td><span class="slot-pill slot-torneo">Torneo</span></td>
-                    {% else %}
-                      <td><span class="slot-pill slot-occupato">Occupato</span></td>
-                    {% endif %}
+                  {% elif stato == 'corso' %}
+                    <td>
+                      <div class="d-flex flex-column align-items-center gap-1">
+                        <span class="slot-pill slot-corso" title="{{ cella.get('dettaglio') or 'Corso attivo' }}">Corso</span>
+                        {% if cella.get('dettaglio') %}
+                          <small class="text-muted lh-sm" style="font-size: 0.7rem;">{{ cella.get('dettaglio') }}</small>
+                        {% endif %}
+                      </div>
+                    </td>
+                  {% elif stato == 'torneo' %}
+                    <td>
+                      <div class="d-flex flex-column align-items-center gap-1">
+                        <span class="slot-pill slot-torneo" title="{{ cella.get('dettaglio') or 'Torneo' }}">Torneo</span>
+                        {% if cella.get('dettaglio') %}
+                          <small class="text-muted lh-sm" style="font-size: 0.7rem;">{{ cella.get('dettaglio') }}</small>
+                        {% endif %}
+                      </div>
+                    </td>
+                  {% elif stato == 'occupato' %}
+                    <td>
+                      <span class="slot-pill slot-occupato" title="{{ cella.get('dettaglio') or 'Occupato' }}">Occupato</span>
+                    </td>
                   {% elif h < prima_ora_libera %}
                     <td><span class="slot-passato">—</span></td>
                   {% elif puo_prenotare %}
                     <td>
                       <button type="button" class="btn w-100 slot-libero-btn slot-libero"
-                              data-campo="{{ c.id_campo }}" data-ora="{{ h }}"
+                              data-campo="{{ c.id_campo }}" data-ora="{{ h }}" data-ora-str="{{ ora_str }}"
                               title="Clicca per prenotare">
                         Libero
                       </button>
@@ -288,7 +303,9 @@
                 </div>
               </div>
 
-              <button type="submit" class="btn btn-club w-100" {{ 'disabled' if not certificato_valido }}>
+              <div class="alert alert-danger d-none small rounded-3 py-2 px-3 mb-3" id="avviso-collisione" role="alert"></div>
+
+              <button type="submit" class="btn btn-club w-100" id="btn-conferma-prenotazione" {{ 'disabled' if not certificato_valido }}>
                 Conferma e paga con crediti
               </button>
             </form>
@@ -324,8 +341,18 @@
   const EXTRA_RISCALDAMENTO = {{ extra_riscaldamento|float }};
   const DATA_ISO = {{ data_sel.isoformat()|tojson }};
   const MESE_RISCALDAMENTO = {{ 'true' if mese_riscaldamento else 'false' }};
+  const CERTIFICATO_VALIDO = {{ 'true' if certificato_valido else 'false' }};
   const TRAMONTO_FALLBACK = {{ tramonto_giorno|tojson }};
   const ANTEPRIMA_URL = {{ url_for('prenotazioni.anteprima_servizi')|tojson }};
+  const STATO_TABELLONE_JS = {
+    {% for c in campi %}
+      "{{ c.id_campo }}": {
+        {% for ora_str in ore_str %}
+          "{{ ora_str[:2]|int }}": {{ stato_tabellone.get((c.id_campo, ora_str), {})|tojson }}{{ ',' if not loop.last }}
+        {% endfor %}
+      }{{ ',' if not loop.last }}
+    {% endfor %}
+  };
 
   const selCampo = document.getElementById('id_campo');
   const selOra = document.getElementById('ora_inizio');
@@ -338,6 +365,8 @@
   const riepFascia = document.getElementById('riepilogo-fascia');
   const riepExtra = document.getElementById('riepilogo-extra');
   const boxServizi = document.getElementById('servizi-auto-contenuto');
+  const avvisoCollisione = document.getElementById('avviso-collisione');
+  const btnConferma = document.getElementById('btn-conferma-prenotazione');
   const slotButtons = document.querySelectorAll('.slot-libero');
 
   let ultimoTotale = null;
@@ -407,6 +436,42 @@
     }
     ultimoTotale = dati.importo_totale;
     aggiornaQuote(ultimoTotale);
+
+    if (dati.disponibile === false && avvisoCollisione) {
+      avvisoCollisione.textContent = dati.motivo_non_disponibile || 'Fascia oraria non disponibile.';
+      avvisoCollisione.classList.remove('d-none');
+      if (btnConferma) btnConferma.disabled = true;
+    } else if (avvisoCollisione) {
+      avvisoCollisione.textContent = '';
+      avvisoCollisione.classList.add('d-none');
+      if (btnConferma) btnConferma.disabled = !CERTIFICATO_VALIDO;
+    }
+  }
+
+  function aggiornaOpzioniOrePerCampo() {
+    const campoId = selCampo.value;
+    const mappaCampo = STATO_TABELLONE_JS[campoId] || null;
+    Array.from(selOra.options).forEach(opt => {
+      const hStr = opt.value;
+      const baseLabel = formatMinuti(parseInt(hStr, 10) * 60);
+      if (!mappaCampo || !mappaCampo[hStr]) {
+        opt.disabled = false;
+        opt.textContent = baseLabel;
+        return;
+      }
+      const info = mappaCampo[hStr];
+      if (info.stato && info.stato !== 'libero') {
+        opt.disabled = true;
+        opt.textContent = `${baseLabel} (${info.etichetta || info.stato})`;
+      } else {
+        opt.disabled = false;
+        opt.textContent = baseLabel;
+      }
+    });
+    if (selOra.selectedIndex >= 0 && selOra.options[selOra.selectedIndex].disabled) {
+      const primaLibera = Array.from(selOra.options).find(o => !o.disabled);
+      if (primaLibera) selOra.value = primaLibera.value;
+    }
   }
 
   function calcoloLocaleFallback(opt, oraInizio, durata) {
@@ -447,6 +512,7 @@
   }
 
   async function aggiornaStima() {
+    aggiornaOpzioniOrePerCampo();
     const opt = selCampo.options[selCampo.selectedIndex];
     const oraInizio = parseInt(selOra.value, 10);
     const durata = parseFloat(selDurata.value);

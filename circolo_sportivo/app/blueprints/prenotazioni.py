@@ -240,30 +240,10 @@ def _contesto_tabellone(data_sel):
     """Prepara tutti i dati per disegnare il tabellone di un giorno."""
     ora_attuale = datetime.now()
     campi = Campo.query.order_by(Campo.id_campo).all()
-
-    prenotazioni = (
-        PrenotazioneCampo.query
-        .filter(
-            PrenotazioneCampo.data == data_sel,
-            PrenotazioneCampo.stato_pagamento != "annullato",
-        )
-        .all()
+    ore_str = regole.ore_slot_str()
+    stato_tabellone = regole.get_stato_tabellone(
+        data_sel, current_user=current_user, campi=campi
     )
-
-    mio_id = current_user.id_utente if current_user.is_authenticated else None
-    occupati = {}
-    tipi_occupati = {}
-    mie_prenotazioni = {}
-    for p in prenotazioni:
-        ora = p.ora_inizio.hour
-        while ora < 24 and time(ora) < p.ora_fine:
-            tipi_occupati[(p.id_campo, ora)] = p.tipo_prenotazione
-            if p.id_utente == mio_id:
-                occupati[(p.id_campo, ora)] = "mia"
-                mie_prenotazioni[(p.id_campo, ora)] = p.id_prenotazione
-            else:
-                occupati[(p.id_campo, ora)] = "altri"
-            ora += 1
 
     if data_sel == ora_attuale.date():
         prima_ora_libera = max(regole.ORA_APERTURA, ora_attuale.hour + 1)
@@ -304,9 +284,8 @@ def _contesto_tabellone(data_sel):
         "mese_riscaldamento": data_sel.month in regole.MESI_RISCALDAMENTO,
         "campi": campi,
         "ore": regole.ore_slot(),
-        "occupati": occupati,
-        "tipi_occupati": tipi_occupati,
-        "mie_prenotazioni": mie_prenotazioni,
+        "ore_str": ore_str,
+        "stato_tabellone": stato_tabellone,
         "prima_ora_libera": prima_ora_libera,
         "puo_prenotare": False,
         "data_prec": data_sel - timedelta(days=1),
@@ -378,6 +357,9 @@ def anteprima_servizi():
         return jsonify({"errore": "Campo o fascia oraria non validi"}), 400
 
     t_fine = regole.calcola_ora_fine(t_inizio, durata)
+    disponibile, motivo_non_disp, stato_slot = regole.verifica_disponibilita_slot(
+        campo, data_sel, t_inizio, t_fine
+    )
     socio = False
     if (
         current_user.is_authenticated
@@ -394,6 +376,9 @@ def anteprima_servizi():
 
     return jsonify({
         "campo_nome": campo.nome_campo,
+        "disponibile": disponibile,
+        "stato_slot": stato_slot,
+        "motivo_non_disponibile": motivo_non_disp,
         "campo_coperto": servizi["campo_coperto"],
         "illuminazione": servizi["illuminazione"],
         "illuminazione_inclusa": servizi["illuminazione_inclusa"],
@@ -453,6 +438,12 @@ def nuova():
         t_fine = regole.calcola_ora_fine(t_inizio, durata)
         if datetime.combine(data_sel, t_inizio) <= datetime.now():
             errori.append("Non puoi prenotare una fascia oraria gia' iniziata o passata.")
+        elif campo is not None and campo.prenotabile:
+            disponibile, motivo_non_disp, _ = regole.verifica_disponibilita_slot(
+                campo, data_sel, t_inizio, t_fine
+            )
+            if not disponibile:
+                errori.append(motivo_non_disp)
     if data_sel > oggi + timedelta(days=regole.GIORNI_ANTICIPO_MAX):
         errori.append(f"Puoi prenotare al massimo {regole.GIORNI_ANTICIPO_MAX} giorni in anticipo.")
 
@@ -539,6 +530,13 @@ def nuova():
                     data_sel,
                     f,
                 )
+
+        disponibile_tx, motivo_tx, _ = regole.verifica_disponibilita_slot(
+            campo, data_sel, t_inizio, t_fine
+        )
+        if not disponibile_tx:
+            db.session.rollback()
+            return _errore(motivo_tx, data_sel, f)
 
         saldo = cliente.saldo_crediti()
         if saldo < importo:

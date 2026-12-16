@@ -1,7 +1,8 @@
 """Blueprint 'main': pagine pubbliche visibili anche al visitatore non registrato."""
+import os
 from datetime import date
 
-from flask import Blueprint, flash, render_template, request
+from flask import Blueprint, current_app, flash, render_template, request, send_from_directory
 from flask_login import current_user
 from sqlalchemy.orm import joinedload
 
@@ -9,6 +10,15 @@ from app.models import Campo, DocumentoCircolo, News, StaffTecnico, Torneo
 from app.services import invia_email_staff
 
 bp = Blueprint("main", __name__)
+
+
+@bp.route("/favicon.ico")
+def favicon():
+    return send_from_directory(
+        os.path.join(current_app.static_folder, "img"),
+        "logo_fabbrico.png",
+        mimetype="image/png",
+    )
 
 
 @bp.route("/")
